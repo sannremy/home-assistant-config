@@ -166,8 +166,8 @@ views:
       # Cameras
       - type: picture-entity
         entity: camera.mimi_camera
-      # - type: picture-entity
-      #   entity: camera.mimi_outdoor_camera
+      - type: picture-entity
+        entity: camera.netatmo_presence
       - type: picture-entity
         entity: camera.sonnette
 
