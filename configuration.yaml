@@ -75,41 +75,6 @@ sensor:
     scan_interval: 30
     value_template: '{{value}}'
 
-  # Aircraft info
-  - platform: rest
-    resource_template: >-
-      {% if states('sensor.aircraft_callsign') != "unknown" %}
-        https://www.flightaware.com/live/flight/{{ states('sensor.aircraft_callsign') }}
-      {% endif %}
-    name: aircraft_info
-    method: GET
-    scan_interval: 86400
-    value_template: >-
-      {% set trackpoll_match = value | regex_findall('var trackpollBootstrap = ({.*?});') %}
-      {% if trackpoll_match %}
-        {% set trackpoll_data = trackpoll_match[0] | from_json %}
-        {% set flights = trackpoll_data.flights %}
-        {% if flights %}
-          {% set first_flight_key = flights.keys() | list | first %}
-          {% if first_flight_key %}
-            {% set first_flight = flights[first_flight_key] %}
-            {% if first_flight.activityLog and first_flight.activityLog.flights %}
-              {{ first_flight.activityLog.flights[0].destination.friendlyLocation if first_flight.activityLog.flights[0].destination.friendlyLocation else "Unknown" }}
-            {% elif first_flight.destination %}
-              {{ first_flight.destination.friendlyLocation if first_flight.destination.friendlyLocation else "Unknown" }}
-            {% else %}
-              "Unknown"
-            {% endif %}
-          {% else %}
-            "Unknown"
-          {% endif %}
-        {% else %}
-          "Unknown"
-        {% endif %}
-      {% else %}
-        "Unknown"
-      {% endif %}
-
 command_line:
     # Raspberry Pi CPU temperature
   - sensor:

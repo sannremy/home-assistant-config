@@ -244,15 +244,6 @@
     - service: hassio.addon_start
       data:
         addon: local_suez_tout_sur_mon_eau
-- id: find_aircraft
-  alias: "Find Aircraft"
-  trigger:
-    - platform: state
-      entity_id: sensor.aircraft_icao24
-  action:
-    - service: homeassistant.update_entity
-      target:
-        entity_id: sensor.aircraft_info
 - id: periodic_camera_snapshot
   alias: "Camera - Periodic snapshot"
   trigger:
