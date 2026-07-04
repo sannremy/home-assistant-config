@@ -20,8 +20,8 @@
           - local-suez-tout-sur-mon-eau
           - local-edf-tempo
           - local-edf-electricity
+        homeassistant: true
         folders:
-          - homeassistant
           - addons/local
           - ssl
 - id: dropbox_sync_upload
