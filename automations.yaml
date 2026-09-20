@@ -255,11 +255,11 @@
          entity_id: camera.sonnette
       data:
         filename: "/share/netatmo/snapshots/sonnette/sonnette_{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg"
-    - action: camera.snapshot
-      target:
-         entity_id: camera.netatmo_presence
-      data:
-        filename: "/share/netatmo/snapshots/backyard/backyard_{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg"
+    # - action: camera.snapshot
+    #   target:
+    #      entity_id: camera.netatmo_presence
+    #   data:
+    #     filename: "/share/netatmo/snapshots/backyard/backyard_{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg"
     - action: camera.snapshot
       target:
          entity_id: camera.mimi_camera
