@@ -84,6 +84,47 @@ command_line:
       scan_interval: 900
       unit_of_measurement: °C
 
+    # Meteociel rain forecast (see ./shell/meteociel_fetch.py)
+  - sensor:
+      name: meteociel_rain_24h_pessimistic
+      unique_id: meteociel_rain_24h_pessimistic
+      command: 'python3 /config/shell/meteociel_fetch.py --query'
+      value_template: '{{ value_json.rain_24h_pessimistic | float(0) | round(1) }}'
+      unit_of_measurement: mm
+      device_class: precipitation
+      state_class: measurement
+      scan_interval: 3600
+  - sensor:
+      name: meteociel_rain_48h_pessimistic
+      unique_id: meteociel_rain_48h_pessimistic
+      command: 'python3 /config/shell/meteociel_fetch.py --query'
+      value_template: '{{ value_json.rain_48h_pessimistic | float(0) | round(1) }}'
+      unit_of_measurement: mm
+      device_class: precipitation
+      state_class: measurement
+      scan_interval: 3600
+      json_attributes:
+        - updated
+        - models
+  - sensor:
+      name: meteociel_rain_48h_optimistic
+      unique_id: meteociel_rain_48h_optimistic
+      command: 'python3 /config/shell/meteociel_fetch.py --query'
+      value_template: '{{ value_json.rain_48h_optimistic | float(0) | round(1) }}'
+      unit_of_measurement: mm
+      device_class: precipitation
+      state_class: measurement
+      scan_interval: 3600
+  - sensor:
+      name: meteociel_rain_peak_1h
+      unique_id: meteociel_rain_peak_1h
+      command: 'python3 /config/shell/meteociel_fetch.py --query'
+      value_template: '{{ value_json.peak_1h | float(0) | round(1) }}'
+      unit_of_measurement: mm/h
+      device_class: precipitation_intensity
+      state_class: measurement
+      scan_interval: 3600
+
 timer:
   dryer1:
     duration: '00:45:00'
@@ -99,6 +140,7 @@ timer:
 shell_command:
   netatmo_ftp_clean_up: bash /config/shell/netatmo_ftp_clean_up.sh
   dropbox_sync: bash /config/shell/dropbox_sync.sh / 10
+  meteociel_update: python3 /config/shell/meteociel_fetch.py
 
 group: !include groups.yaml
 automation: !include automations.yaml

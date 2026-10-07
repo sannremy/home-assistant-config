@@ -9,6 +9,8 @@ resources:
     type: js
   - url: /local/chart-card.js
     type: module
+  - url: /local/meteociel-card.js
+    type: module
 
 views:
   - title: !secret home_name
@@ -162,6 +164,31 @@ views:
             name: 'River level'
           - entity: sensor.netatmo_rain_gauge_rain
             name: 'Rain gauge'
+
+      # Meteociel rain forecast (next 48h)
+      - type: custom:meteociel-rain-card
+        title: 'Rain 48h - all models (optimistic / pessimistic)'
+        view: ensemble
+      - type: custom:meteociel-rain-card
+        title: 'Rain 48h - WRF'
+        view: model
+        model: wrf
+      - type: custom:meteociel-rain-card
+        title: 'Rain 48h - AROME'
+        view: model
+        model: arome
+      - type: custom:meteociel-rain-card
+        title: 'Rain 48h - ARPEGE'
+        view: model
+        model: arpege
+      - type: custom:meteociel-rain-card
+        title: 'Rain 48h - ICON-EU'
+        view: model
+        model: iconeu
+      - type: custom:meteociel-rain-card
+        title: 'Rain 48h - ICON-D2'
+        view: model
+        model: icond2
 
       # Cameras
       - type: picture-entity

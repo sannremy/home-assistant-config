@@ -265,3 +265,13 @@
          entity_id: camera.mimi_camera
       data:
         filename: "/share/netatmo/snapshots/home/home_{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg"
+- id: meteociel_rain_update
+  alias: "Meteociel - Rain forecast update"
+  trigger:
+    - platform: homeassistant
+      event: start
+    - platform: time_pattern
+      minutes: "10"
+  action:
+    - service: shell_command.meteociel_update
+  mode: single

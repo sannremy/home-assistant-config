@@ -14,6 +14,12 @@ entities:
   # Rain gauge
   - sensor.netatmo_rain_gauge_rain
 
+  # Meteociel rain forecast (see ./shell/meteociel_fetch.py)
+  - sensor.meteociel_rain_24h_pessimistic
+  - sensor.meteociel_rain_48h_pessimistic
+  - sensor.meteociel_rain_48h_optimistic
+  - sensor.meteociel_rain_peak_1h
+
   # EDF Tempo
   - sensor.tempo_today
 

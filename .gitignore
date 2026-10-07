@@ -11,6 +11,7 @@
 !*/.gitkeep
 !shell/netatmo_ftp_clean_up.sh
 !shell/dropbox_sync.sh
+!shell/meteociel_fetch.py
 
 # Ignore folders.
 .storage
