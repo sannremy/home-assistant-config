@@ -33,6 +33,16 @@ function formatHour(timestamp) {
   });
 }
 
+function formatFullDate(timestamp) {
+  return new Date(timestamp * 1000).toLocaleString("fr-FR", {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function formatAge(seconds) {
   if (seconds < 90) return "just now";
   const minutes = Math.round(seconds / 60);
@@ -184,11 +194,12 @@ class MeteocielRainCard extends HTMLElement {
     }
 
     const points = model.points.filter(inWindow).slice(0, this.config.hours || 48);
+    const labels = points.map((point) => formatHour(point.t));
     const datasets = [
       {
         type: "bar",
         label: "Pluie 1h",
-        data: points.map((point) => ({ x: point.t * 1000, y: point.mm })),
+        data: points.map((point) => point.mm),
         backgroundColor: points.map((point) => rainColor(point.mm)),
         borderWidth: 0,
         borderRadius: 2,
@@ -200,7 +211,7 @@ class MeteocielRainCard extends HTMLElement {
       let total = 0;
       const cumulative = points.map((point) => {
         total += point.mm;
-        return { x: point.t * 1000, y: Math.round(total * 10) / 10 };
+        return Math.round(total * 10) / 10;
       });
       datasets.push({
         type: "line",
@@ -215,9 +226,6 @@ class MeteocielRainCard extends HTMLElement {
         order: 1,
       });
     }
-
-    const options = this._options(true);
-    this._renderChart(datasets, options);
 
     const updated = this._data.updated_ts;
     const age = Math.max(0, Math.floor(Date.now() / 1000) - updated);
@@ -234,6 +242,8 @@ class MeteocielRainCard extends HTMLElement {
       note = `<span class="warn">stale data</span> · ${note}`;
     }
     this._footer.innerHTML = `${parts.join(" · ")}<br>${note}`;
+
+    this._renderChart(labels, datasets, this._options(true, points));
   }
 
   _drawEnsemble(inWindow) {
@@ -249,12 +259,13 @@ class MeteocielRainCard extends HTMLElement {
     const points = ensemble.points
       .filter((point) => point.max !== null && inWindow(point))
       .slice(0, this.config.hours || 48);
+    const labels = points.map((point) => formatHour(point.t));
 
     const datasets = [
       {
         type: "bar",
         label: "Model range",
-        data: points.map((point) => ({ x: point.t * 1000, y: [point.min, point.max] })),
+        data: points.map((point) => [point.min, point.max]),
         backgroundColor: "rgba(40, 110, 240, 0.35)",
         borderColor: "rgba(40, 110, 240, 0.9)",
         borderWidth: 1,
@@ -264,7 +275,7 @@ class MeteocielRainCard extends HTMLElement {
       {
         type: "line",
         label: "Mean",
-        data: points.map((point) => ({ x: point.t * 1000, y: point.mean })),
+        data: points.map((point) => point.mean),
         borderColor: "rgba(20, 60, 160, 1)",
         backgroundColor: "rgba(20, 60, 160, 1)",
         pointRadius: 0,
@@ -273,8 +284,6 @@ class MeteocielRainCard extends HTMLElement {
         order: 1,
       },
     ];
-
-    this._renderChart(datasets, this._options(false));
 
     const updated = this._data.updated_ts;
     const age = Math.max(0, Math.floor(Date.now() / 1000) - updated);
@@ -300,9 +309,11 @@ class MeteocielRainCard extends HTMLElement {
       : `Updated ${formatHour(updated)} (${formatAge(age)})`;
 
     this._footer.innerHTML = `${summary}<br>${modelBits}<br>${note}`;
+
+    this._renderChart(labels, datasets, this._options(false, points));
   }
 
-  _options(withCumulative) {
+  _options(withCumulative, points) {
     const options = {
       responsive: true,
       maintainAspectRatio: false,
@@ -310,11 +321,7 @@ class MeteocielRainCard extends HTMLElement {
       interaction: { mode: "index", intersect: false },
       scales: {
         x: {
-          type: "time",
-          time: {
-            tooltipFormat: "EEE dd HH:mm",
-            displayFormats: { hour: "HH:mm", day: "EEE dd" },
-          },
+          type: "category",
           ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 },
           grid: { display: false },
         },
@@ -328,20 +335,15 @@ class MeteocielRainCard extends HTMLElement {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            title: (items) =>
-              items.length
-                ? new Date(items[0].parsed.x).toLocaleString("fr-FR", {
-                    weekday: "short",
-                    day: "2-digit",
-                    month: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })
-                : "",
+            title: (items) => {
+              if (!items.length) return "";
+              const point = points[items[0].dataIndex];
+              return point ? formatFullDate(point.t) : "";
+            },
             label: (item) => {
-              const raw = item.raw || {};
-              if (Array.isArray(raw.y)) {
-                return `Optimistic ${Number(raw.y[0]).toFixed(1)} -> pessimistic ${Number(raw.y[1]).toFixed(1)} mm/h`;
+              const raw = item.raw;
+              if (Array.isArray(raw)) {
+                return `Optimistic ${Number(raw[0]).toFixed(1)} -> pessimistic ${Number(raw[1]).toFixed(1)} mm/h`;
               }
               if (item.dataset.yAxisID === "y2") {
                 return `Cumulative ${Number(item.parsed.y).toFixed(1)} mm`;
@@ -365,19 +367,30 @@ class MeteocielRainCard extends HTMLElement {
     return options;
   }
 
-  _renderChart(datasets, options) {
+  _renderChart(labels, datasets, options) {
     this._destroyChart();
-    this._chart = new Chart(this._canvas, {
-      type: "bar",
-      data: { datasets },
-      options,
-    });
+    try {
+      this._chart = new Chart(this._canvas, {
+        type: "bar",
+        data: { labels, datasets },
+        options,
+      });
+    } catch (error) {
+      this._chart = null;
+      const dangling = Chart.getChart(this._canvas);
+      if (dangling) dangling.destroy();
+      this._footer.textContent = `Chart rendering failed: ${error}`;
+    }
   }
 
   _destroyChart() {
     if (this._chart) {
       this._chart.destroy();
       this._chart = null;
+    }
+    if (typeof Chart !== "undefined" && this._canvas) {
+      const dangling = Chart.getChart(this._canvas);
+      if (dangling) dangling.destroy();
     }
   }
 }

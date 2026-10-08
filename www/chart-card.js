@@ -17,31 +17,70 @@ class ChartCard extends HTMLElement {
 
     const datasets = hass.states[this.config.entity]?.attributes?.chart_datasets || [];
 
-    if (Chart && datasets.length > 0) {
+    if (typeof Chart === "undefined") {
+      this._showChartMessage("Waiting for Chart.js to load...");
+      if ((this.chartRetries = (this.chartRetries || 0) + 1) <= 20) {
+        setTimeout(() => {
+          this.hass = hass;
+        }, 500);
+      }
+      return;
+    }
+    this.chartRetries = 0;
+
+    if (datasets.length > 0) {
+      this._restoreCanvas();
       this.chart?.destroy();
-      this.chart = new Chart(this.canvas, {
-        data: {
-          datasets: datasets.map(dataset => ({
-            type: 'line', // Default to line if type is not specified
-            label: 'Dataset',
-            data: [],
-            ...dataset
-          })),
-        },
-        options: {
-          scales: {
-            x: {
-              type: 'time',
-              time: {
-                unit: 'day', // Adjust the time unit as needed
+      try {
+        this.chart = new Chart(this.canvas, {
+          data: {
+            datasets: datasets.map(dataset => ({
+              type: 'line', // Default to line if type is not specified
+              label: 'Dataset',
+              data: [],
+              ...dataset
+            })),
+          },
+          options: {
+            scales: {
+              x: {
+                type: 'time',
+                time: {
+                  unit: 'day', // Adjust the time unit as needed
+                },
               },
             },
-          },
-        }
-      });
+          }
+        });
+      } catch (error) {
+        this.chart = null;
+        const dangling = Chart.getChart(this.canvas);
+        if (dangling) dangling.destroy();
+        this._showChartMessage(`Chart error: ${error}`);
+      }
     } else {
-      this.content.innerHTML = `No data available for entity ${this.config.entity}. Please ensure it has the correct attributes.`;
+      this._showChartMessage(`No data available for entity ${this.config.entity}. Please ensure it has the correct attributes.`);
     }
+  }
+
+  _showChartMessage(message) {
+    this.chart?.destroy();
+    this.chart = null;
+    let messageEl = this.querySelector(".chart-message");
+    if (!messageEl) {
+      messageEl = document.createElement("div");
+      messageEl.className = "chart-message";
+      messageEl.style.padding = "16px";
+      this.content.appendChild(messageEl);
+    }
+    messageEl.textContent = message;
+    this.canvas.style.display = "none";
+  }
+
+  _restoreCanvas() {
+    const messageEl = this.querySelector(".chart-message");
+    if (messageEl) messageEl.remove();
+    this.canvas.style.display = "";
   }
 
   // The user supplied configuration. Throw an exception and Home Assistant
