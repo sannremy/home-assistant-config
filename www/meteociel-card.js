@@ -8,6 +8,8 @@ const MODEL_COLORS = {
   icond2: "rgba(233, 30, 99, 0.9)",
 };
 
+const MODEL_ORDER = ["wrf", "arome", "arpege", "iconeu", "icond2"];
+
 function rainColor(mm) {
   if (mm >= 8) return "rgba(200, 30, 30, 0.9)";
   if (mm >= 3) return "rgba(120, 60, 220, 0.85)";
@@ -64,8 +66,8 @@ class MeteocielRainCard extends HTMLElement {
 
   setConfig(config) {
     const view = config.view || "ensemble";
-    if (!["ensemble", "model"].includes(view)) {
-      throw new Error("Meteociel rain card: view must be 'ensemble' or 'model'");
+    if (!["ensemble", "model", "tabs"].includes(view)) {
+      throw new Error("Meteociel rain card: view must be 'ensemble', 'model' or 'tabs'");
     }
     if (view === "model" && !config.model) {
       throw new Error("Meteociel rain card: model view requires a 'model' option");
@@ -73,6 +75,8 @@ class MeteocielRainCard extends HTMLElement {
     this.config = { hours: 48, cumulative: true, ...config, view };
     this._data = null;
     this._fetchedAt = 0;
+    this._lastDrawKey = null;
+    if (!this._activeTab) this._activeTab = "ensemble";
   }
 
   set hass(hass) {
@@ -90,11 +94,12 @@ class MeteocielRainCard extends HTMLElement {
   }
 
   getGridOptions() {
+    const tabs = this.config?.view === "tabs";
     return {
       rows: 6,
-      columns: 6,
+      columns: tabs ? 12 : 6,
       min_rows: 4,
-      max_rows: 8,
+      min_columns: tabs ? 6 : 3,
     };
   }
 
@@ -126,6 +131,7 @@ class MeteocielRainCard extends HTMLElement {
       <ha-card>
         <div class="meteociel-card">
           <div class="meteociel-header"></div>
+          <div class="meteociel-tabs"></div>
           <div class="meteociel-chart"><canvas></canvas></div>
           <div class="meteociel-footer"></div>
         </div>
@@ -133,7 +139,10 @@ class MeteocielRainCard extends HTMLElement {
       <style>
         .meteociel-card { padding: 12px 16px 10px; }
         .meteociel-header { font-size: 1.05rem; font-weight: 500; margin-bottom: 8px; }
-        .meteociel-chart { position: relative; height: 260px; }
+        .meteociel-tabs { display: none; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--divider-color, #e0e0e0); margin-bottom: 10px; }
+        .meteociel-tab { border: none; background: none; color: var(--secondary-text-color); font: inherit; font-size: 0.85rem; padding: 6px 10px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+        .meteociel-tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); font-weight: 500; }
+        .meteociel-chart { position: relative; height: 280px; }
         .meteociel-footer { font-size: 0.8rem; color: var(--secondary-text-color); padding-top: 8px; line-height: 1.6; }
         .meteociel-footer .value { color: var(--primary-text-color); font-weight: 500; }
         .meteociel-footer .warn { color: var(--error-color); }
@@ -141,6 +150,7 @@ class MeteocielRainCard extends HTMLElement {
       </style>`;
     this._dom = this.querySelector(".meteociel-card");
     this._header = this.querySelector(".meteociel-header");
+    this._tabsEl = this.querySelector(".meteociel-tabs");
     this._footer = this.querySelector(".meteociel-footer");
     this._canvas = this.querySelector("canvas");
   }
@@ -161,6 +171,7 @@ class MeteocielRainCard extends HTMLElement {
 
     if (!this._data) {
       this._header.textContent = this.config.title || "Rain forecast";
+      this._tabsEl.style.display = "none";
       this._footer.textContent = this._error
         ? `Meteociel data unavailable (${this._error})`
         : "Loading Meteociel forecast...";
@@ -175,7 +186,22 @@ class MeteocielRainCard extends HTMLElement {
       return stamp >= hourStart && stamp < windowEnd;
     };
 
-    if (this.config.view === "model") {
+    const updated = this._data.updated_ts || 0;
+    const ageMinutes = Math.floor(Math.max(0, Date.now() / 1000 - updated) / 60);
+    const drawKey = [
+      updated,
+      ageMinutes,
+      hourStart,
+      this.config.view,
+      this._activeTab,
+      hours,
+    ].join("|");
+    if (drawKey === this._lastDrawKey && this._chart) return;
+    this._lastDrawKey = drawKey;
+
+    if (this.config.view === "tabs") {
+      this._drawTabs(inWindow);
+    } else if (this.config.view === "model") {
       this._drawModel(inWindow);
     } else {
       this._drawEnsemble(inWindow);
@@ -186,12 +212,13 @@ class MeteocielRainCard extends HTMLElement {
     const model = this._data.models?.[this.config.model];
     const label = model?.label || this.config.model.toUpperCase();
     this._header.textContent = this.config.title || label;
+    this._tabsEl.style.display = "none";
+    this._renderContent(this._modelContent(this.config.model, inWindow));
+  }
 
-    if (!model || !model.points?.length) {
-      this._footer.textContent = `No Meteociel data for model ${label}.`;
-      this._destroyChart();
-      return;
-    }
+  _modelContent(modelKey, inWindow) {
+    const model = this._data.models?.[modelKey];
+    if (!model || !model.points?.length) return null;
 
     const points = model.points.filter(inWindow).slice(0, this.config.hours || 48);
     const labels = points.map((point) => formatHour(point.t));
@@ -241,20 +268,24 @@ class MeteocielRainCard extends HTMLElement {
     } else if (stale) {
       note = `<span class="warn">stale data</span> · ${note}`;
     }
-    this._footer.innerHTML = `${parts.join(" · ")}<br>${note}`;
 
-    this._renderChart(labels, datasets, this._options(true, points));
+    return {
+      labels,
+      datasets,
+      options: this._options(true, points),
+      footer: `${parts.join(" · ")}<br>${note}`,
+    };
   }
 
   _drawEnsemble(inWindow) {
-    const ensemble = this._data.ensemble;
     this._header.textContent = this.config.title || "Rain forecast - all models";
+    this._tabsEl.style.display = "none";
+    this._renderContent(this._ensembleContent(inWindow));
+  }
 
-    if (!ensemble?.points?.length) {
-      this._footer.textContent = "No Meteociel ensemble data.";
-      this._destroyChart();
-      return;
-    }
+  _ensembleContent(inWindow) {
+    const ensemble = this._data.ensemble;
+    if (!ensemble?.points?.length) return null;
 
     const points = ensemble.points
       .filter((point) => point.max !== null && inWindow(point))
@@ -308,9 +339,80 @@ class MeteocielRainCard extends HTMLElement {
       ? `<span class="warn">stale data</span> · updated ${formatHour(updated)} (${formatAge(age)})`
       : `Updated ${formatHour(updated)} (${formatAge(age)})`;
 
-    this._footer.innerHTML = `${summary}<br>${modelBits}<br>${note}`;
+    return {
+      labels,
+      datasets,
+      options: this._options(false, points),
+      footer: `${summary}<br>${modelBits}<br>${note}`,
+    };
+  }
 
-    this._renderChart(labels, datasets, this._options(false, points));
+  _drawTabs(inWindow) {
+    const tabs = this._tabDefs();
+    this._ensureTabs(tabs);
+    this._tabsEl.style.display = "flex";
+    this._header.textContent = this.config.title || "Rain forecast - all models";
+    const content =
+      this._activeTab === "ensemble"
+        ? this._ensembleContent(inWindow)
+        : this._modelContent(this._activeTab, inWindow);
+    this._renderContent(content);
+  }
+
+  _tabDefs() {
+    if (Array.isArray(this.config.tabs) && this.config.tabs.length) {
+      return this.config.tabs.map((tab) =>
+        typeof tab === "string" ? { key: tab, label: tab } : tab
+      );
+    }
+    const defs = [{ key: "ensemble", label: "All models" }];
+    for (const key of MODEL_ORDER) {
+      defs.push({
+        key,
+        label: this._data?.models?.[key]?.label || key.toUpperCase(),
+      });
+    }
+    return defs;
+  }
+
+  _ensureTabs(defs) {
+    const signature = defs.map((tab) => `${tab.key}:${tab.label}`).join("|");
+    if (this._tabSignature !== signature) {
+      this._tabsEl.innerHTML = "";
+      for (const tab of defs) {
+        const button = document.createElement("button");
+        button.className = "meteociel-tab";
+        button.dataset.key = tab.key;
+        button.textContent = tab.label;
+        button.addEventListener("click", () => {
+          this._activeTab = tab.key;
+          this._updateActiveTab();
+          this._draw();
+        });
+        this._tabsEl.appendChild(button);
+      }
+      this._tabSignature = signature;
+    }
+    if (!defs.some((tab) => tab.key === this._activeTab)) {
+      this._activeTab = defs[0]?.key || "ensemble";
+    }
+    this._updateActiveTab();
+  }
+
+  _updateActiveTab() {
+    for (const button of this._tabsEl.querySelectorAll(".meteociel-tab")) {
+      button.classList.toggle("active", button.dataset.key === this._activeTab);
+    }
+  }
+
+  _renderContent(content) {
+    if (!content) {
+      this._footer.textContent = "No Meteociel data available.";
+      this._destroyChart();
+      return;
+    }
+    this._footer.innerHTML = content.footer;
+    this._renderChart(content.labels, content.datasets, content.options);
   }
 
   _options(withCumulative, points) {
@@ -401,5 +503,5 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "meteociel-rain-card",
   name: "Meteociel Rain Card",
-  description: "Hourly Meteociel rain forecast (48h) per model or all models combined",
+  description: "Hourly Meteociel rain forecast (48h): tabs per model or all models combined",
 });

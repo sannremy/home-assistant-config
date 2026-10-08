@@ -20,16 +20,16 @@ entities:
   - sensor.meteociel_rain_48h_optimistic
   - sensor.meteociel_rain_peak_1h
 
-  # EDF Tempo
-  - sensor.tempo_today
+  # EDF Tempo (disabled, re-enable with the edf-tempo addon)
+  # - sensor.tempo_today
 
-  # Electricity consumption
-  - sensor.edf_electricity_consumption_kwh
-  - sensor.edf_electricity_consumption_cost
+  # Electricity consumption (disabled, re-enable with the edf-electricity addon)
+  # - sensor.edf_electricity_consumption_kwh
+  # - sensor.edf_electricity_consumption_cost
 
-  # Gas consumption
-  - sensor.edf_gas_consumption_kwh
-  - sensor.edf_gas_consumption_cost
+  # Gas consumption (disabled, re-enable with the edf-electricity addon)
+  # - sensor.edf_gas_consumption_kwh
+  # - sensor.edf_gas_consumption_cost
 
   # Battery levels
   - sensor.netatmo_anemometer_battery_percent

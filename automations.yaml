@@ -18,8 +18,8 @@
           - a0d7b954_ftp
           - core_mariadb
           - local-suez-tout-sur-mon-eau
-          - local-edf-tempo
-          - local-edf-electricity
+          # - local-edf-tempo (disabled, re-enable with the edf-tempo addon)
+          # - local-edf-electricity (disabled, re-enable with the edf-electricity addon)
         homeassistant: true
         folders:
           - addons/local
@@ -170,18 +170,19 @@
     - service: timer.start
       target:
         entity_id: timer.dryer3
-- id: notify_edf_tempo
-  alias: "Notify - EDF Tempo"
-  trigger:
-    - platform: state
-      entity_id: sensor.tempo_tomorrow
-      not_to:
-        - NON_DEFINI
-  action:
-    - service: !secret notify_mobile_me
-      data:
-        message: "EDF Tempo - Tomorrow"
-        title: "{{ states('sensor.tempo_tomorrow')|replace('TEMPO_', '')|capitalize }} ⚡"
+# EDF Tempo (disabled, re-enable with the edf-tempo addon)
+# - id: notify_edf_tempo
+#   alias: "Notify - EDF Tempo"
+#   trigger:
+#     - platform: state
+#       entity_id: sensor.tempo_tomorrow
+#       not_to:
+#         - NON_DEFINI
+#   action:
+#     - service: !secret notify_mobile_me
+#       data:
+#         message: "EDF Tempo - Tomorrow"
+#         title: "{{ states('sensor.tempo_tomorrow')|replace('TEMPO_', '')|capitalize }} ⚡"
 # - id: toggle_light_bulb
 #   alias: "Light - Toggle light bulb"
 #   trigger:
@@ -215,25 +216,26 @@
       data:
         message: "Letter box closed"
         title: "✉️ closed"
-- id: start_edf_tempo_addon
-  alias: "EDF Tempo - Start addon"
-  trigger:
-    - platform: time_pattern
-      minutes: '05'
-  action:
-    - service: hassio.addon_start
-      data:
-        addon: local_edf-tempo
-- id: start_edf_electricity
-  alias: "EDF Electricity - Start addon"
-  trigger:
-    - platform: time_pattern
-      hours: "21"
-      minutes: "17"
-  action:
-    - service: hassio.addon_start
-      data:
-        addon: local_edf-electricity
+# EDF addons (disabled, re-enable with the edf-tempo / edf-electricity addons)
+# - id: start_edf_tempo_addon
+#   alias: "EDF Tempo - Start addon"
+#   trigger:
+#     - platform: time_pattern
+#       minutes: '05'
+#   action:
+#     - service: hassio.addon_start
+#       data:
+#         addon: local_edf-tempo
+# - id: start_edf_electricity
+#   alias: "EDF Electricity - Start addon"
+#   trigger:
+#     - platform: time_pattern
+#       hours: "21"
+#       minutes: "17"
+#   action:
+#     - service: hassio.addon_start
+#       data:
+#         addon: local_edf-electricity
 - id: start_suez_water
   alias: "Suez Water - Start addon"
   trigger:
