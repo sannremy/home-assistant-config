@@ -1,6 +1,7 @@
 entities:
   # Fiber connectivity
   - binary_sensor.fiber_connection
+  - binary_sensor.router_connection
   - sensor.fiber_last_cut
   - sensor.fiber_last_restored
   - sensor.healthcheck_internet

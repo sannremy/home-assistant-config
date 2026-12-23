@@ -18,6 +18,9 @@ views:
             entity: binary_sensor.fiber_connection
             name: Fiber
           - type: tile
+            entity: binary_sensor.router_connection
+            name: Router
+          - type: tile
             entity: sensor.healthcheck_internet
             name: 'Internet check'
             icon: mdi:web-check
@@ -904,6 +907,10 @@ views:
                 name: 'Alert: fiber cut'
               - entity: automation.notify_fiber_connection
                 name: 'Alert: fiber restored'
+              - entity: automation.network_reconnect_wi_fi
+                name: 'Network: reconnect Wi-Fi'
+              - entity: automation.network_restart_raspberry_pi
+                name: 'Network: restart Raspberry Pi'
               - entity: automation.notify_letter_box_opened
                 name: 'Alert: letter box opened'
               - entity: automation.notify_letter_box_closed

@@ -204,6 +204,7 @@ shell_command:
   netatmo_ftp_clean_up: bash /config/shell/netatmo_ftp_clean_up.sh
   dropbox_sync: bash /config/shell/dropbox_sync.sh / 10
   meteociel_update: !secret meteociel_update_command
+  wifi_reconnect: python3 /config/shell/wifi_reconnect.py
 
 group: !include groups.yaml
 automation: !include automations.yaml

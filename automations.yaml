@@ -257,3 +257,42 @@
           - sensor.meteociel_rain_48h_optimistic
           - sensor.meteociel_rain_peak_1h
   mode: single
+# Wi-Fi recovery: the Raspberry Pi stops retrying after a few refused attempts.
+# Both checks must fail, so a fiber cut or a router change alone does nothing.
+- id: wifi_reconnect
+  alias: "Network - Reconnect Wi-Fi"
+  triggers:
+    - trigger: time_pattern
+      minutes: "/5"
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.router_connection
+      state: 'off'
+      for: '00:05:00'
+    - condition: state
+      entity_id: binary_sensor.fiber_connection
+      state: 'off'
+  actions:
+    - action: shell_command.wifi_reconnect
+  mode: single
+# Last resort, at most once every 6 hours
+- id: wifi_restart_host
+  alias: "Network - Restart Raspberry Pi"
+  triggers:
+    - trigger: time_pattern
+      minutes: "/5"
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.router_connection
+      state: 'off'
+      for: '00:30:00'
+    - condition: state
+      entity_id: binary_sensor.fiber_connection
+      state: 'off'
+    - condition: template
+      value_template: >-
+        {% set last = this.attributes.last_triggered | as_datetime(none) %}
+        {{ last is none or now() - last > timedelta(hours=6) }}
+  actions:
+    - action: hassio.host_reboot
+  mode: single
