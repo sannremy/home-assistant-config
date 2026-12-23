@@ -25,6 +25,10 @@ logger:
   default: warning
   logs:
     homeassistant.components.shell_command: debug
+  filters:
+    # Netatmo cannot push events: Home Assistant is not open to the internet, on purpose
+    homeassistant.components.netatmo.webhook:
+      - 'invalid webhook url'
 
 # Mobile app for notifications
 mobile_app:
