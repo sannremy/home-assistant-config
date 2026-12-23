@@ -12,7 +12,7 @@
     - action: hassio.backup_partial
       data:
         name: Hassio - {{now().strftime('%y-%m-%d')}}
-        addons:
+        apps:
           - core_ssh
           - core_git_pull
           - a0d7b954_ftp
