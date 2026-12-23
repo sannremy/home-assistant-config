@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Fetch hourly rain forecasts from Meteociel for Villebon-sur-Yvette.
+"""Fetch hourly rain forecasts from Meteociel.
 
 Scrapes the "Pluie sur 1h" row of the hourly forecast tables for the
 configured models, keeps the next 48 hours and stores the result as JSON.
 
 The JSON is refreshed by the "Meteociel - Rain forecast update" automation.
+`--place` is the "<id>/<town>" part of a Meteociel forecast URL. It is passed
+from secrets.yaml, so the location stays out of this repository.
 `--query` prints a flat JSON payload used by the command_line sensors.
 """
 
@@ -25,33 +27,20 @@ try:
 except Exception:  # pragma: no cover - fallback when tzdata is unavailable
     TZ = None
 
-LOCATION = "Villebon-sur-Yvette"
 HORIZON_HOURS = 48
 MIN_POINTS = 24
 DEFAULT_OUT = "/config/www/meteociel/forecast.json"
 
 MODELS = {
-    "wrf": (
-        "WRF",
-        "https://www.meteociel.fr/previsions-wrf-1h/33176/villebon_sur_yvette.htm",
-    ),
-    "arome": (
-        "AROME",
-        "https://www.meteociel.fr/previsions-arome-1h/33176/villebon_sur_yvette.htm",
-    ),
-    "arpege": (
-        "ARPEGE",
-        "https://www.meteociel.fr/previsions-arpege-1h/33176/villebon_sur_yvette.htm",
-    ),
-    "iconeu": (
-        "ICON-EU",
-        "https://www.meteociel.fr/previsions-iconeu/33176/villebon_sur_yvette.htm",
-    ),
-    "icond2": (
-        "ICON-D2",
-        "https://www.meteociel.fr/previsions-icond2/33176/villebon_sur_yvette.htm",
-    ),
+    "wrf": ("WRF", "previsions-wrf-1h"),
+    "arome": ("AROME", "previsions-arome-1h"),
+    "arpege": ("ARPEGE", "previsions-arpege-1h"),
+    "iconeu": ("ICON-EU", "previsions-iconeu"),
+    "icond2": ("ICON-D2", "previsions-icond2"),
 }
+
+BASE_URL = "https://www.meteociel.fr/{page}/{place}.htm"
+PLACE_RE = re.compile(r"^\d+/[a-z0-9_-]+$")
 
 DAY_RE = re.compile(r"^[A-Z][a-z]{2}(\d{2})$")
 HOUR_RE = re.compile(r"^(\d{2}):00$")
@@ -166,7 +155,7 @@ def _model_stats(points: list[dict]) -> dict:
     }
 
 
-def build_forecast(now: datetime, previous: dict | None = None) -> dict:
+def build_forecast(now: datetime, place: str, previous: dict | None = None) -> dict:
     base = now.replace(minute=0, second=0, microsecond=0)
     slots = [base + timedelta(hours=offset) for offset in range(HORIZON_HOURS)]
     slot_ts = [int(slot.timestamp()) for slot in slots]
@@ -174,11 +163,11 @@ def build_forecast(now: datetime, previous: dict | None = None) -> dict:
     series_by_model: dict[str, dict[int, float]] = {}
     models_out: dict[str, dict] = {}
 
-    for key, (label, url) in MODELS.items():
+    for key, (label, page) in MODELS.items():
         error = None
         series: dict[int, float] = {}
         try:
-            parsed = parse_model(fetch(url), now)
+            parsed = parse_model(fetch(BASE_URL.format(page=page, place=place)), now)
             series = {int(stamp.timestamp()): value for stamp, value in parsed}
             if len(series) < MIN_POINTS:
                 raise ValueError(f"only {len(series)} hourly points parsed")
@@ -192,7 +181,6 @@ def build_forecast(now: datetime, previous: dict | None = None) -> dict:
         if not series:
             models_out[key] = {
                 "label": label,
-                "url": url,
                 "error": error or "no data",
                 "points": [],
             }
@@ -202,7 +190,6 @@ def build_forecast(now: datetime, previous: dict | None = None) -> dict:
         points = [{"t": ts, "mm": round(series[ts], 1)} for ts in slot_ts if ts in series]
         models_out[key] = {
             "label": label,
-            "url": url,
             "error": error,
             "points": points,
             **_model_stats(points),
@@ -242,7 +229,6 @@ def build_forecast(now: datetime, previous: dict | None = None) -> dict:
     return {
         "updated": now.isoformat(timespec="seconds"),
         "updated_ts": int(now.timestamp()),
-        "location": LOCATION,
         "source": "meteociel.fr",
         "horizon_hours": HORIZON_HOURS,
         "models": models_out,
@@ -277,10 +263,10 @@ def query(path: str) -> None:
         for key, model in (data.get("models", {}) or {}).items()
     }
     payload = {
-        "rain_24h_pessimistic": ensemble.get("total_24h_pessimistic") or 0,
-        "rain_48h_pessimistic": ensemble.get("total_48h_pessimistic") or 0,
-        "rain_48h_optimistic": ensemble.get("total_48h_optimistic") or 0,
-        "peak_1h": ensemble.get("peak_1h_pessimistic") or 0,
+        "rain_24h_pessimistic": ensemble.get("total_24h_pessimistic"),
+        "rain_48h_pessimistic": ensemble.get("total_48h_pessimistic"),
+        "rain_48h_optimistic": ensemble.get("total_48h_optimistic"),
+        "peak_1h": ensemble.get("peak_1h_pessimistic"),
         "updated": data.get("updated"),
         "models": models,
     }
@@ -290,6 +276,7 @@ def query(path: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Meteociel rain forecast scraper")
     parser.add_argument("--out", default=DEFAULT_OUT, help="output JSON file")
+    parser.add_argument("--place", help='forecast location, as "<id>/<town>"')
     parser.add_argument(
         "--query",
         action="store_true",
@@ -301,6 +288,9 @@ def main(argv: list[str] | None = None) -> int:
         query(args.out)
         return 0
 
+    if not PLACE_RE.match(args.place or ""):
+        parser.error('--place is required, as "<id>/<town>"')
+
     previous = None
     try:
         with open(args.out, encoding="utf-8") as handle:
@@ -309,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
         previous = None
 
     now = now_paris()
-    forecast = build_forecast(now, previous)
+    forecast = build_forecast(now, args.place, previous)
 
     has_data = any(model["points"] for model in forecast["models"].values())
     if not has_data:

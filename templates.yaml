@@ -1,4 +1,4 @@
-# EDF (disabled, re-enable with the edf-tempo / edf-electricity addons)
+# EDF email code (disabled, re-enable with the edf-electricity addon)
 # - triggers:
 #     - trigger: event
 #       event_type: "imap_content"
@@ -17,5 +17,46 @@
 #         date: >
 #           {{ trigger.event.data["date"] }}
 
-# Empty list keeps the template include valid while disabled
-[]
+# Letter box: the motion sensor inside it, shown as open / closed
+- binary_sensor:
+    - name: letter_box
+      unique_id: letter_box
+      device_class: opening
+      icon: "{{ 'mdi:mailbox-open' if is_state('binary_sensor.mini_pir_sensor_motion', 'on') else 'mdi:mailbox' }}"
+      state: "{{ is_state('binary_sensor.mini_pir_sensor_motion', 'on') }}"
+      availability: "{{ has_value('binary_sensor.mini_pir_sensor_motion') }}"
+
+# Trigger-based so the times survive a Home Assistant restart
+- triggers:
+    - trigger: state
+      entity_id: binary_sensor.mini_pir_sensor_motion
+      from: 'off'
+      to: 'on'
+  sensor:
+    - name: letter_box_last_opened
+      unique_id: letter_box_last_opened
+      device_class: timestamp
+      icon: mdi:mailbox-up
+      state: "{{ now().isoformat() }}"
+- triggers:
+    - trigger: state
+      entity_id: binary_sensor.fiber_connection
+      from: 'on'
+      to: 'off'
+  sensor:
+    - name: fiber_last_cut
+      unique_id: fiber_last_cut
+      device_class: timestamp
+      icon: mdi:lan-disconnect
+      state: "{{ now().isoformat() }}"
+- triggers:
+    - trigger: state
+      entity_id: binary_sensor.fiber_connection
+      from: 'off'
+      to: 'on'
+  sensor:
+    - name: fiber_last_restored
+      unique_id: fiber_last_restored
+      device_class: timestamp
+      icon: mdi:lan-connect
+      state: "{{ now().isoformat() }}"

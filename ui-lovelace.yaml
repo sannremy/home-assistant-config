@@ -1,180 +1,1024 @@
 title: !secret home_name
 
-resources:
-  - url: /local/chart.umd.min.js
-    type: js
-  - url: /local/chartjs-adapter-date-fns.bundle.min.js
-    type: js
-  - url: /local/chart-card.js
-    type: module
-  - url: /local/meteociel-card.js
-    type: module
-  - url: /local/history-chart-card.js
-    type: module
-
 views:
-  - title: !secret home_name
-    id: home_view
-    cards:
+  - title: Home
+    path: home
+    icon: mdi:home
+    type: sections
+    max_columns: 3
+    sections:
+
       # Fiber connectivity
-      - type: logbook
-        title: 'Fiber connectivity'
-        entities:
-          - binary_sensor.fiber_connection
-        hours_to_show: 504 # 3 weeks
-
-      # Dryer
-      - type: entities
-        entities:
-          - entity: timer.dryer1
-            name: Dryer 00:45
-          - entity: timer.dryer2
-            name: Dryer 01:05
-          - entity: timer.dryer3
-            name: Dryer 02:00
-
-      # EDF Tempo (disabled, re-enable with the edf-tempo addon)
-      # - type: entities
-      #   entities:
-      #     - entity: sensor.tempo_today
-      #       name: Today
-      #       icon: mdi:home-lightning-bolt
-      #     - entity: sensor.tempo_tomorrow
-      #       name: Tomorrow
-      #       icon: mdi:home-lightning-bolt-outline
-      #     - entity: sensor.remaining_bleu_days
-      #       name: Bleu remaining
-      #       icon: mdi:calendar-multiselect
-      #     - entity: sensor.remaining_blanc_days
-      #       name: Blanc remaining
-      #       icon: mdi:calendar-multiselect
-      #     - entity: sensor.remaining_rouge_days
-      #       name: Rouge remaining
-      #       icon: mdi:calendar-multiselect
-
-      # Battery levels
-      - type: entities
-        entities:
-          - entity: sensor.netatmo_anemometer_battery_percent
-            name: Anemometer
-          - entity: sensor.netatmo_attic_battery_percent
-            name: Attic
-          - entity: sensor.netatmo_backyard_battery_percent
-            name: Backyard
-          - entity: sensor.netatmo_bedroom1_battery_percent
-            name: Bedroom (N)
-          - entity: sensor.netatmo_master_bedroom_battery_percent
-            name: Bedroom (C)
-          - entity: sensor.netatmo_rain_gauge_battery_percent
-            name: Rain gauge
-          - entity: sensor.thermostat_battery_percent_2
-            name: Thermostat
-          - entity: sensor.aqara_mini_switch_battery
-            name: Aqara mini switch
-
-      # Stats
-      # Suez water
-      - type: "custom:chart-card"
-        title: 'Suez water'
-        entity: sensor.suez_water_consumption
-
-      - type: history-graph
-        title: 'Temperature'
-        hours_to_show: 48
-        entities:
-          - entity: sensor.netatmo_attic_temperature
-            name: 'Attic'
-          - entity: sensor.netatmo_bedroom1_temperature
-            name: 'Child 1 bedroom'
-          - entity: sensor.netatmo_master_bedroom_temperature
-            name: 'Child 2 bedroom'
-          - entity: sensor.netatmo_living_room_temperature
-            name: 'Living room'
-          - entity: sensor.netatmo_mimi_health_coach_temperature
-            name: 'Master bedroom'
-          - entity: sensor.netatmo_backyard_temperature
-            name: 'Backyard'
-
-      - type: history-graph
-        title: 'Humidity'
-        hours_to_show: 48
-        entities:
-          - entity: sensor.netatmo_attic_humidity
-            name: 'Attic'
-          - entity: sensor.netatmo_bedroom1_humidity
-            name: 'Child 1 bedroom'
-          - entity: sensor.netatmo_master_bedroom_humidity
-            name: 'Child 2 bedroom'
-          - entity: sensor.netatmo_living_room_humidity
-            name: 'Living room'
-          - entity: sensor.netatmo_mimi_health_coach_humidity
-            name: 'Master bedroom'
-          - entity: sensor.netatmo_backyard_humidity
-            name: 'Backyard'
-
-      - type: history-graph
-        title: 'CO2'
-        hours_to_show: 48
-        entities:
-          - entity: sensor.netatmo_attic_co2
-            name: 'Attic'
-          - entity: sensor.netatmo_bedroom1_co2
-            name: 'Child 1 bedroom'
-          - entity: sensor.netatmo_master_bedroom_co2
-            name: 'Child 2 bedroom'
-          - entity: sensor.netatmo_living_room_co2
-            name: 'Living room'
-          - entity: sensor.netatmo_mimi_health_coach_co2
-            name: 'Master bedroom'
-
-      - type: history-graph
-        title: 'Battery'
-        hours_to_show: 720
-        entities:
-          - entity: sensor.netatmo_attic_battery_percent
-            name: 'Attic'
-          - entity: sensor.netatmo_bedroom1_battery_percent
-            name: 'Child 1 bedroom'
-          - entity: sensor.netatmo_master_bedroom_battery_percent
-            name: 'Child 2 bedroom'
-          - entity: sensor.netatmo_anemometer_battery_percent
-            name: 'Anemometer'
-          - entity: sensor.netatmo_backyard_battery_percent
-            name: 'Backyard'
-          - entity: sensor.netatmo_rain_gauge_battery_percent
-            name: 'Rain gauge'
-          - entity: sensor.thermostat_battery_percent_2
-            name: 'Themostat'
-
-      - type: custom:history-chart-card
-        title: 'Rain and river level'
-        hours_to_show: 72
-        entities:
-          - entity: sensor.rest_vigicrue_hydro_observation
-            name: 'River level'
-            y_axis: left
-            color: '#2196f3'
-          - entity: sensor.netatmo_rain_gauge_rain
-            name: 'Rain gauge'
-            y_axis: right
-            color: '#ff9800'
-
-      # Meteociel rain forecast (next 48h)
-      - type: custom:meteociel-rain-card
-        title: 'Rain 48h - Meteociel models'
-        view: tabs
-
-      # Cameras
-      - type: picture-entity
-        entity: camera.mimi_camera
-      # - type: picture-entity
-      #   entity: camera.netatmo_presence
-      - type: picture-entity
-        entity: camera.sonnette
+      - type: grid
+        cards:
+          - type: heading
+            heading: Internet
+            icon: mdi:lan
+          - type: tile
+            entity: binary_sensor.fiber_connection
+            name: Fiber
+          - type: tile
+            entity: sensor.healthcheck_internet
+            name: 'Internet check'
+            icon: mdi:web-check
+          - type: tile
+            entity: sensor.fiber_last_cut
+            name: 'Last cut'
+          - type: tile
+            entity: sensor.fiber_last_restored
+            name: 'Last restored'
+          - type: logbook
+            target:
+              entity_id:
+                - binary_sensor.fiber_connection
+            hours_to_show: 504 # 3 weeks
+            grid_options:
+              rows: 4
 
       # Letter box
-      - type: logbook
-        title: 'Letter box'
-        entities:
-          - binary_sensor.mini_pir_sensor_motion
-        hours_to_show: 504 # 3 weeks
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Letter box'
+            icon: mdi:mailbox
+          - type: tile
+            entity: binary_sensor.letter_box
+            name: 'Letter box'
+          - type: tile
+            entity: sensor.letter_box_last_opened
+            name: 'Last opened'
+          - type: logbook
+            target:
+              entity_id:
+                - binary_sensor.letter_box
+            hours_to_show: 504 # 3 weeks
+            grid_options:
+              rows: 4
+
+      # Temperatures
+      - type: grid
+        cards:
+          - type: heading
+            heading: Temperatures
+            icon: mdi:thermometer
+          - type: tile
+            entity: sensor.netatmo_living_room_temperature
+            name: 'Living room'
+          - type: tile
+            entity: sensor.netatmo_mimi_health_coach_temperature
+            name: 'Master bedroom'
+          - type: tile
+            entity: sensor.netatmo_bedroom1_temperature
+            name: 'Child 1 bedroom'
+          - type: tile
+            entity: sensor.netatmo_master_bedroom_temperature
+            name: 'Child 2 bedroom'
+          - type: tile
+            entity: sensor.netatmo_attic_temperature
+            name: Attic
+          - type: tile
+            entity: sensor.netatmo_backyard_temperature
+            name: Backyard
+          - type: tile
+            entity: climate.office_1f
+            name: Heating
+            state_content:
+              - hvac_action
+              - current_temperature
+            grid_options:
+              columns: 12
+
+      # Dryer
+      - type: grid
+        cards:
+          - type: heading
+            heading: Dryer
+            icon: mdi:tumble-dryer
+          - type: tile
+            entity: timer.dryer1
+            name: '00:45'
+            vertical: true
+            grid_options:
+              columns: 4
+          - type: tile
+            entity: timer.dryer2
+            name: '01:05'
+            vertical: true
+            grid_options:
+              columns: 4
+          - type: tile
+            entity: timer.dryer3
+            name: '02:00'
+            vertical: true
+            grid_options:
+              columns: 4
+
+      # EDF Tempo
+      - type: grid
+        cards:
+          - type: heading
+            heading: Electricity
+            icon: mdi:lightning-bolt
+          - type: tile
+            entity: sensor.tempo_today
+            name: Today
+          - type: tile
+            entity: sensor.tempo_tomorrow
+            name: Tomorrow
+          - type: tile
+            entity: sensor.remaining_bleu_days
+            name: 'Bleu left'
+            vertical: true
+            grid_options:
+              columns: 4
+          - type: tile
+            entity: sensor.remaining_blanc_days
+            name: 'Blanc left'
+            vertical: true
+            grid_options:
+              columns: 4
+          - type: tile
+            entity: sensor.remaining_rouge_days
+            name: 'Rouge left'
+            vertical: true
+            grid_options:
+              columns: 4
+          - type: tile
+            entity: sensor.tempo_peak_price
+            name: 'Peak (06:00-22:00)'
+          - type: tile
+            entity: sensor.tempo_off_peak_price
+            name: 'Off-peak'
+
+      # Cameras
+      - type: grid
+        cards:
+          - type: heading
+            heading: Cameras
+            icon: mdi:cctv
+          - type: picture-entity
+            entity: camera.sonnette
+            name: Doorbell
+          - type: picture-entity
+            entity: camera.mimi_camera
+            name: 'Indoor camera'
+
+  - title: Climate
+    path: climate
+    icon: mdi:home-thermometer
+    type: sections
+    max_columns: 3
+    sections:
+
+      # Last 48 hours
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: 'Last 48 hours'
+            icon: mdi:chart-line
+          - type: history-graph
+            title: Temperature
+            hours_to_show: 48
+            entities:
+              - entity: sensor.netatmo_living_room_temperature
+                name: 'Living room'
+              - entity: sensor.netatmo_mimi_health_coach_temperature
+                name: 'Master bedroom'
+              - entity: sensor.netatmo_bedroom1_temperature
+                name: 'Child 1 bedroom'
+              - entity: sensor.netatmo_master_bedroom_temperature
+                name: 'Child 2 bedroom'
+              - entity: sensor.netatmo_attic_temperature
+                name: Attic
+              - entity: sensor.netatmo_backyard_temperature
+                name: Backyard
+            grid_options:
+              columns: 18
+          - type: history-graph
+            title: Humidity
+            hours_to_show: 48
+            entities:
+              - entity: sensor.netatmo_living_room_humidity
+                name: 'Living room'
+              - entity: sensor.netatmo_mimi_health_coach_humidity
+                name: 'Master bedroom'
+              - entity: sensor.netatmo_bedroom1_humidity
+                name: 'Child 1 bedroom'
+              - entity: sensor.netatmo_master_bedroom_humidity
+                name: 'Child 2 bedroom'
+              - entity: sensor.netatmo_attic_humidity
+                name: Attic
+              - entity: sensor.netatmo_backyard_humidity
+                name: Backyard
+            grid_options:
+              columns: 18
+          - type: history-graph
+            title: CO2
+            hours_to_show: 48
+            entities:
+              - entity: sensor.netatmo_living_room_co2
+                name: 'Living room'
+              - entity: sensor.netatmo_mimi_health_coach_co2
+                name: 'Master bedroom'
+              - entity: sensor.netatmo_bedroom1_co2
+                name: 'Child 1 bedroom'
+              - entity: sensor.netatmo_master_bedroom_co2
+                name: 'Child 2 bedroom'
+              - entity: sensor.netatmo_attic_co2
+                name: Attic
+            grid_options:
+              columns: 18
+          - type: history-graph
+            title: Pressure
+            hours_to_show: 48
+            entities:
+              - entity: sensor.netatmo_living_room_pressure
+                name: 'Living room'
+              - entity: sensor.netatmo_mimi_health_coach_pressure
+                name: 'Master bedroom'
+            grid_options:
+              columns: 18
+          - type: history-graph
+            title: Noise
+            hours_to_show: 48
+            entities:
+              - entity: sensor.netatmo_living_room_noise
+                name: 'Living room'
+              - entity: sensor.netatmo_mimi_health_coach_noise
+                name: 'Master bedroom'
+            grid_options:
+              columns: 18
+          - type: history-graph
+            title: Heating
+            hours_to_show: 48
+            entities:
+              - entity: climate.office_1f
+                name: Heating
+              - entity: binary_sensor.thermostat_boiler
+                name: Boiler
+            grid_options:
+              columns: 18
+
+      # Living room
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Living room'
+            icon: mdi:sofa
+          - type: tile
+            entity: sensor.netatmo_living_room_temperature
+            name: Temperature
+          - type: tile
+            entity: sensor.netatmo_living_room_humidity
+            name: Humidity
+          - type: tile
+            entity: sensor.netatmo_living_room_co2
+            name: CO2
+          - type: tile
+            entity: sensor.netatmo_living_room_noise
+            name: Noise
+          - type: tile
+            entity: sensor.netatmo_living_room_pressure
+            name: Pressure
+
+      # Master bedroom
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Master bedroom'
+            icon: mdi:bed-king
+          - type: tile
+            entity: sensor.netatmo_mimi_health_coach_temperature
+            name: Temperature
+          - type: tile
+            entity: sensor.netatmo_mimi_health_coach_humidity
+            name: Humidity
+          - type: tile
+            entity: sensor.netatmo_mimi_health_coach_co2
+            name: CO2
+          - type: tile
+            entity: sensor.netatmo_mimi_health_coach_noise
+            name: Noise
+          - type: tile
+            entity: sensor.netatmo_mimi_health_coach_pressure
+            name: Pressure
+          - type: tile
+            entity: sensor.netatmo_mimi_health_coach_health
+            name: 'Air quality'
+
+      # Child 1 bedroom
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Child 1 bedroom'
+            icon: mdi:bed
+          - type: tile
+            entity: sensor.netatmo_bedroom1_temperature
+            name: Temperature
+          - type: tile
+            entity: sensor.netatmo_bedroom1_humidity
+            name: Humidity
+          - type: tile
+            entity: sensor.netatmo_bedroom1_co2
+            name: CO2
+
+      # Child 2 bedroom
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Child 2 bedroom'
+            icon: mdi:bed
+          - type: tile
+            entity: sensor.netatmo_master_bedroom_temperature
+            name: Temperature
+          - type: tile
+            entity: sensor.netatmo_master_bedroom_humidity
+            name: Humidity
+          - type: tile
+            entity: sensor.netatmo_master_bedroom_co2
+            name: CO2
+
+      # Attic
+      - type: grid
+        cards:
+          - type: heading
+            heading: Attic
+            icon: mdi:home-roof
+          - type: tile
+            entity: sensor.netatmo_attic_temperature
+            name: Temperature
+          - type: tile
+            entity: sensor.netatmo_attic_humidity
+            name: Humidity
+          - type: tile
+            entity: sensor.netatmo_attic_co2
+            name: CO2
+
+      # Backyard
+      - type: grid
+        cards:
+          - type: heading
+            heading: Backyard
+            icon: mdi:tree
+          - type: tile
+            entity: sensor.netatmo_backyard_temperature
+            name: Temperature
+          - type: tile
+            entity: sensor.netatmo_backyard_humidity
+            name: Humidity
+
+      # Heating
+      - type: grid
+        cards:
+          - type: heading
+            heading: Heating
+            icon: mdi:radiator
+          - type: thermostat
+            entity: climate.office_1f
+            name: Heating
+          - type: tile
+            entity: binary_sensor.thermostat_boiler
+            name: Boiler
+          - type: tile
+            entity: select.netatmo_mimi_home
+            name: Schedule
+          - type: tile
+            entity: sensor.office_1f_office_1f_setpoint_mode
+            name: 'Setpoint mode'
+          - type: tile
+            entity: sensor.office_1f_office_1f_setpoint_end_time
+            name: 'Setpoint ends'
+
+  - title: 'Water and weather'
+    path: water-weather
+    icon: mdi:weather-partly-rainy
+    type: sections
+    max_columns: 3
+    sections:
+
+      # Suez water (official integration)
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Water use'
+            icon: mdi:water
+          - type: tile
+            entity: !secret suez_water_usage_entity
+            name: Yesterday
+          - type: tile
+            entity: !secret suez_water_price_entity
+            name: Price
+          - type: statistics-graph
+            title: 'Litres per day'
+            days_to_show: 30
+            period: day
+            chart_type: bar
+            stat_types:
+              - change
+            entities:
+              - entity: !secret suez_water_statistic_id
+                name: Water
+          - type: statistics-graph
+            title: 'Cost per month'
+            days_to_show: 365
+            period: month
+            chart_type: bar
+            stat_types:
+              - change
+            entities:
+              - entity: !secret suez_water_cost_statistic_id
+                name: Cost
+
+      # Vigicrue river level
+      - type: grid
+        cards:
+          - type: heading
+            heading: River
+            icon: mdi:waves
+          - type: tile
+            entity: sensor.rest_vigicrue_hydro_observation
+            name: 'River level'
+            icon: mdi:waves
+            grid_options:
+              columns: 12
+          - type: history-graph
+            title: 'River level, 3 days'
+            hours_to_show: 72
+            entities:
+              - entity: sensor.rest_vigicrue_hydro_observation
+                name: 'River level'
+          - type: statistics-graph
+            title: 'River level, 30 days'
+            days_to_show: 30
+            period: day
+            chart_type: line
+            stat_types:
+              - max
+            entities:
+              - entity: sensor.rest_vigicrue_hydro_observation
+                name: Highest
+
+      # Rain gauge
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Rain gauge'
+            icon: mdi:weather-pouring
+          - type: tile
+            entity: sensor.netatmo_rain_gauge_rain
+            name: Now
+            vertical: true
+            grid_options:
+              columns: 4
+          - type: tile
+            entity: sensor.netatmo_rain_gauge_sum_rain_1
+            name: 'Last hour'
+            vertical: true
+            grid_options:
+              columns: 4
+          - type: tile
+            entity: sensor.netatmo_rain_gauge_sum_rain_24
+            name: Today
+            vertical: true
+            grid_options:
+              columns: 4
+          - type: history-graph
+            title: 'Rain, 3 days'
+            hours_to_show: 72
+            entities:
+              - entity: sensor.netatmo_rain_gauge_rain
+                name: 'Rain gauge'
+          - type: statistics-graph
+            title: 'Rain per day'
+            days_to_show: 30
+            period: day
+            chart_type: bar
+            stat_types:
+              - change
+            entities:
+              - entity: sensor.netatmo_rain_gauge_sum_rain_24
+                name: Rain
+
+      # Meteociel rain forecast (see ./shell/meteociel_fetch.py)
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Rain forecast'
+            icon: mdi:weather-rainy
+          - type: tile
+            entity: sensor.meteociel_rain_24h_pessimistic
+            name: '24 h, worst case'
+          - type: tile
+            entity: sensor.meteociel_rain_peak_1h
+            name: 'Peak, worst case'
+          - type: tile
+            entity: sensor.meteociel_rain_48h_optimistic
+            name: '48 h, best case'
+          - type: tile
+            entity: sensor.meteociel_rain_48h_pessimistic
+            name: '48 h, worst case'
+          - type: markdown
+            title: Meteociel models
+            content: |
+              {% set source = 'sensor.meteociel_rain_48h_pessimistic' %}
+              {% set models = state_attr(source, 'models') or {} %}
+              {% set updated = state_attr(source, 'updated') %}
+              | Model | 24 h | 48 h | Peak |
+              |:------|-----:|-----:|-----:|
+              {%- for key, label in [('wrf', 'WRF'), ('arome', 'AROME'), ('arpege', 'ARPEGE'), ('iconeu', 'ICON-EU'), ('icond2', 'ICON-D2')] %}
+              {%- set model = models.get(key) or {} %}
+              | {{ label }} | {{ model.get('total_24h', '-') }} mm | {{ model.get('total_48h', '-') }} mm | {{ model.get('peak_1h', '-') }} mm/h |
+              {%- endfor %}
+
+              {% if updated %}Updated {{ (updated | as_datetime | as_local).strftime('%d/%m at %H:%M') }}{% else %}No forecast downloaded yet{% endif %}
+
+      # Météo-France
+      - type: grid
+        cards:
+          - type: heading
+            heading: Weather
+            icon: mdi:weather-partly-cloudy
+          - type: weather-forecast
+            entity: weather.meteofrance
+            name: Météo-France
+            forecast_type: daily
+          - type: weather-forecast
+            entity: weather.meteofrance
+            name: Météo-France
+            forecast_type: hourly
+            show_current: false
+          - type: entities
+            entities:
+              - entity: sensor.meteofrance_weather_alert
+                name: 'Weather alert'
+              - entity: sensor.meteofrance_next_rain
+                name: 'Next rain'
+              - entity: sensor.meteofrance_rain_chance
+                name: 'Rain probability'
+              - entity: sensor.meteofrance_daily_precipitation
+                name: 'Rain today'
+              - entity: sensor.meteofrance_snow_chance
+                name: 'Snow probability'
+              - entity: sensor.meteofrance_freeze_chance
+                name: 'Frost probability'
+              - entity: sensor.meteofrance_cloud_cover
+                name: 'Cloud cover'
+              - entity: sensor.meteofrance_uv
+                name: 'UV index'
+              - entity: !secret meteofrance_humidity_entity
+                name: Humidity
+
+      # Netatmo anemometer
+      - type: grid
+        cards:
+          - type: heading
+            heading: Wind
+            icon: mdi:weather-windy
+          - type: tile
+            entity: sensor.netatmo_anemometer_wind_strength
+            name: Wind
+          - type: tile
+            entity: sensor.netatmo_anemometer_gust_strength
+            name: Gusts
+          - type: tile
+            entity: sensor.netatmo_anemometer_wind_direction
+            name: 'Wind direction'
+          - type: tile
+            entity: sensor.netatmo_anemometer_gust_direction
+            name: 'Gust direction'
+          - type: tile
+            entity: sensor.netatmo_anemometer_wind_angle
+            name: 'Wind angle'
+          - type: tile
+            entity: sensor.netatmo_anemometer_gust_angle
+            name: 'Gust angle'
+          - type: history-graph
+            title: 'Wind, 48 hours'
+            hours_to_show: 48
+            entities:
+              - entity: sensor.netatmo_anemometer_wind_strength
+                name: Wind
+              - entity: sensor.netatmo_anemometer_gust_strength
+                name: Gusts
+
+      # Sun
+      - type: grid
+        cards:
+          - type: heading
+            heading: Sun
+            icon: mdi:weather-sunset
+          - type: tile
+            entity: sun.sun
+            name: Sun
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: sensor.sun_next_rising
+            name: Sunrise
+          - type: tile
+            entity: sensor.sun_next_setting
+            name: Sunset
+          - type: tile
+            entity: sensor.sun_next_dawn
+            name: Dawn
+          - type: tile
+            entity: sensor.sun_next_dusk
+            name: Dusk
+          - type: tile
+            entity: sensor.sun_next_noon
+            name: 'Solar noon'
+          - type: tile
+            entity: sensor.sun_next_midnight
+            name: 'Solar midnight'
+
+  - title: System
+    path: system
+    icon: mdi:cog
+    type: sections
+    max_columns: 3
+    sections:
+
+      # Batteries
+      - type: grid
+        cards:
+          - type: heading
+            heading: Batteries
+            icon: mdi:battery
+          - type: entities
+            entities:
+              - entity: sensor.netatmo_bedroom1_battery_percent
+                name: 'Child 1 bedroom'
+              - entity: sensor.netatmo_master_bedroom_battery_percent
+                name: 'Child 2 bedroom'
+              - entity: sensor.netatmo_attic_battery_percent
+                name: Attic
+              - entity: sensor.netatmo_backyard_battery_percent
+                name: Backyard
+              - entity: sensor.netatmo_anemometer_battery_percent
+                name: Anemometer
+              - entity: sensor.netatmo_rain_gauge_battery_percent
+                name: 'Rain gauge'
+              - entity: sensor.thermostat_battery_percent_2
+                name: Thermostat
+              - entity: sensor.garage_battery
+                name: 'Garage door'
+              - entity: sensor.window_kitchen_battery
+                name: 'Kitchen window'
+              - entity: sensor.main_door_battery
+                name: 'Main door'
+              - entity: sensor.mini_pir_sensor_battery
+                name: 'Letter box'
+              - entity: sensor.aqara_mini_switch_battery
+                name: 'Dryer button'
+          - type: history-graph
+            title: 'Weather station, 30 days'
+            hours_to_show: 720
+            entities:
+              - entity: sensor.netatmo_bedroom1_battery_percent
+                name: 'Child 1 bedroom'
+              - entity: sensor.netatmo_master_bedroom_battery_percent
+                name: 'Child 2 bedroom'
+              - entity: sensor.netatmo_attic_battery_percent
+                name: Attic
+              - entity: sensor.netatmo_backyard_battery_percent
+                name: Backyard
+              - entity: sensor.netatmo_anemometer_battery_percent
+                name: Anemometer
+              - entity: sensor.netatmo_rain_gauge_battery_percent
+                name: 'Rain gauge'
+          - type: history-graph
+            title: 'Other devices, 30 days'
+            hours_to_show: 720
+            entities:
+              - entity: sensor.thermostat_battery_percent_2
+                name: Thermostat
+              - entity: sensor.garage_battery
+                name: 'Garage door'
+              - entity: sensor.window_kitchen_battery
+                name: 'Kitchen window'
+              - entity: sensor.main_door_battery
+                name: 'Main door'
+              - entity: sensor.mini_pir_sensor_battery
+                name: 'Letter box'
+              - entity: sensor.aqara_mini_switch_battery
+                name: 'Dryer button'
+
+      # Doors and windows
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Doors and windows'
+            icon: mdi:door
+          - type: tile
+            entity: binary_sensor.garage_garage_door
+            name: 'Garage door'
+          - type: tile
+            entity: binary_sensor.window_kitchen_window
+            name: 'Kitchen window'
+          - type: tile
+            entity: binary_sensor.main_door_door
+            name: 'Main door'
+          - type: heading
+            heading: 'Dryer button and letter box sensor'
+            heading_style: subtitle
+          - type: entities
+            entities:
+              - entity: event.garage_aqara_mini_switch_button
+                name: 'Dryer button, last press'
+              - entity: binary_sensor.mini_pir_sensor_motion
+                name: 'Letter box motion'
+              - entity: binary_sensor.mini_pir_sensor_occupancy
+                name: 'Letter box occupancy'
+              - entity: sensor.mini_pir_sensor_illuminance
+                name: 'Letter box light level'
+              - entity: number.mini_pir_sensor_illuminance_interval
+                name: 'Light level interval'
+              - entity: select.mini_pir_sensor_fading_time
+                name: 'Fading time'
+              - entity: select.mini_pir_sensor_presence_sensitivity
+                name: Sensitivity
+              - entity: button.mini_pir_sensor_identify
+                name: 'Identify sensor'
+
+      # Netatmo modules
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Netatmo modules'
+            icon: mdi:access-point
+          # Two bedrooms are only under Reachable: their connectivity ids contain first names
+          - type: entities
+            title: Connection
+            entities:
+              - entity: binary_sensor.salon_connectivity
+                name: 'Living room'
+              - entity: binary_sensor.mimi_health_coach_connectivity
+                name: 'Master bedroom'
+              - entity: binary_sensor.salon_mimi_connectivity
+                name: Attic
+              - entity: binary_sensor.salon_jardin_connectivity
+                name: Backyard
+              - entity: binary_sensor.salon_vent_jardin_connectivity
+                name: Anemometer
+              - entity: binary_sensor.salon_pluie_jardin_connectivity
+                name: 'Rain gauge'
+              - entity: binary_sensor.garage_connectivity
+                name: 'Garage door'
+              - entity: binary_sensor.window_kitchen_connectivity
+                name: 'Kitchen window'
+              - entity: binary_sensor.main_door_connectivity
+                name: 'Main door'
+          - type: entities
+            title: Signal
+            entities:
+              - entity: sensor.netatmo_living_room_wifi
+                name: 'Living room (Wi-Fi)'
+              - entity: sensor.netatmo_bedroom1_radio
+                name: 'Child 1 bedroom'
+              - entity: sensor.netatmo_master_bedroom_radio
+                name: 'Child 2 bedroom'
+              - entity: sensor.netatmo_attic_radio
+                name: Attic
+              - entity: sensor.netatmo_backyard_radio
+                name: Backyard
+              - entity: sensor.netatmo_anemometer_radio
+                name: Anemometer
+              - entity: sensor.netatmo_rain_gauge_radio
+                name: 'Rain gauge'
+          - type: entities
+            title: Reachable
+            entities:
+              - entity: sensor.netatmo_living_room_reachability
+                name: 'Living room'
+              - entity: sensor.netatmo_bedroom1_reachability
+                name: 'Child 1 bedroom'
+              - entity: sensor.netatmo_master_bedroom_reachability
+                name: 'Child 2 bedroom'
+              - entity: sensor.netatmo_attic_reachability
+                name: Attic
+              - entity: sensor.netatmo_backyard_reachability
+                name: Backyard
+              - entity: sensor.netatmo_anemometer_reachability
+                name: Anemometer
+              - entity: sensor.netatmo_rain_gauge_reachability
+                name: 'Rain gauge'
+
+      # Raspberry Pi
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Raspberry Pi'
+            icon: mdi:raspberry-pi
+          - type: tile
+            entity: sensor.rasp_temperature
+            name: 'CPU temperature'
+          - type: tile
+            entity: binary_sensor.rpi_power_status
+            name: 'Power supply'
+          - type: history-graph
+            title: 'CPU temperature, 48 hours'
+            hours_to_show: 48
+            entities:
+              - entity: sensor.rasp_temperature
+                name: CPU
+          - type: heading
+            heading: 'Network and mail'
+            heading_style: subtitle
+          - type: entities
+            entities:
+              - entity: sensor.public_ip
+                name: 'Public IP'
+              - entity: !secret imap_entity
+                name: 'Mailbox messages'
+
+      # Backups
+      - type: grid
+        cards:
+          - type: heading
+            heading: Backups
+            icon: mdi:backup-restore
+          - type: entities
+            entities:
+              - type: attribute
+                entity: automation.backup_create_snapshot_weekly
+                name: 'Last backup'
+                attribute: last_triggered
+                format: relative
+                icon: mdi:backup-restore
+              - type: attribute
+                entity: automation.dropbox_sync_backup
+                name: 'Last Dropbox sync'
+                attribute: last_triggered
+                format: relative
+                icon: mdi:dropbox
+              - entity: sensor.backup_backup_manager_state
+                name: 'Backup manager'
+              - entity: sensor.backup_next_scheduled_automatic_backup
+                name: 'Next built-in backup'
+              - entity: sensor.backup_last_attempted_automatic_backup
+                name: 'Last built-in attempt'
+              - entity: sensor.backup_last_successful_automatic_backup
+                name: 'Last built-in backup'
+              - entity: sensor.backup_last_successful_automatic_backup_size
+                name: 'Built-in backup size'
+              - entity: event.backup_automatic_backup
+                name: 'Built-in backup event'
+
+      # Updates
+      - type: grid
+        cards:
+          - type: heading
+            heading: Updates
+            icon: mdi:update
+          - type: entities
+            entities:
+              - entity: update.home_assistant_core_update
+                name: 'Home Assistant Core'
+              - entity: update.home_assistant_operating_system_update
+                name: 'Operating system'
+              - entity: update.home_assistant_supervisor_update
+                name: Supervisor
+              - entity: update.raspberry_pi_5_firmware
+                name: 'Raspberry Pi firmware'
+              - entity: update.mariadb_update
+                name: MariaDB
+              - entity: update.git_pull_update
+                name: 'Git pull'
+              - entity: update.terminal_ssh_update
+                name: 'Terminal & SSH'
+              - entity: update.ftp_update
+                name: FTP
+              - entity: update.suez_tout_sur_mon_eau_update
+                name: 'Suez add-on (replaced)'
+
+      # Automations
+      - type: grid
+        cards:
+          - type: heading
+            heading: Automations
+            icon: mdi:robot
+          - type: entities
+            entities:
+              - entity: automation.notify_fiber_disconnection
+                name: 'Alert: fiber cut'
+              - entity: automation.notify_fiber_connection
+                name: 'Alert: fiber restored'
+              - entity: automation.notify_letter_box_opened
+                name: 'Alert: letter box opened'
+              - entity: automation.notify_letter_box_closed
+                name: 'Alert: letter box closed'
+              - entity: automation.notify_vigicrue
+                name: 'Alert: river level'
+              - entity: automation.notify_suez
+                name: 'Alert: water use'
+              - entity: automation.notify_edf_tempo
+                name: 'Alert: Tempo colour'
+              - entity: automation.notify_dryer_1_finished
+                name: 'Alert: dryer 00:45'
+              - entity: automation.notify_dryer_2_finished
+                name: 'Alert: dryer 01:05'
+              - entity: automation.notify_dryer_3_finished
+                name: 'Alert: dryer 02:00'
+              - entity: automation.button_dryer_1_pressed
+                name: 'Button: dryer 00:45'
+              - entity: automation.button_dryer_2_pressed
+                name: 'Button: dryer 01:05'
+              - entity: automation.button_dryer_3_pressed
+                name: 'Button: dryer 02:00'
+              - entity: automation.camera_periodic_snapshot
+                name: 'Camera snapshots'
+              - entity: automation.netatmo_ftp_clean_up
+                name: 'Snapshot clean-up'
+              - entity: automation.meteociel_rain_forecast_update
+                name: 'Rain forecast download'
+              - entity: automation.backup_create_snapshot_weekly
+                name: Backup
+              - entity: automation.dropbox_sync_backup
+                name: 'Dropbox sync'
+
+      # Phones
+      - type: grid
+        cards:
+          - type: heading
+            heading: Phones
+            icon: mdi:cellphone
+          - type: entities
+            entities:
+              - entity: person.owner
+          - type: entities
+            title: Austin
+            entities:
+              - entity: device_tracker.austin
+                name: Location
+              - entity: sensor.austin_battery_level
+                name: 'Battery level'
+              - entity: sensor.austin_battery_state
+                name: 'Battery state'
+              - entity: sensor.austin_activity
+                name: Activity
+              - entity: sensor.austin_geocoded_location
+                name: Address
+              - entity: sensor.austin_connection_type
+                name: 'Connection type'
+              - entity: sensor.austin_ssid
+                name: 'Wi-Fi name'
+              - entity: sensor.austin_bssid
+                name: 'Wi-Fi access point'
+              - entity: sensor.austin_storage
+                name: Storage
+              - entity: sensor.austin_audio_output
+                name: 'Audio output'
+              - entity: sensor.austin_app_version
+                name: 'App version'
+              - entity: sensor.austin_location_permission
+                name: 'Location permission'
+              - entity: sensor.austin_last_update_trigger
+                name: 'Last update trigger'
+              - entity: sensor.austin_pressure
+                name: Pressure
+              - entity: binary_sensor.austin_focus
+                name: Focus
+              - entity: binary_sensor.austin_kiosk_mode
+                name: 'Kiosk mode'
+              - entity: binary_sensor.austin_kiosk_screensaver
+                name: 'Kiosk screensaver'
+          - type: entities
+            title: Drancy
+            entities:
+              - entity: device_tracker.drancy
+                name: Location
+              - entity: sensor.drancy_battery_level
+                name: 'Battery level'
+              - entity: sensor.drancy_battery_state
+                name: 'Battery state'
+              - entity: sensor.drancy_geocoded_location
+                name: Address
+              - entity: sensor.drancy_connection_type
+                name: 'Connection type'
+              - entity: sensor.drancy_ssid
+                name: 'Wi-Fi name'
+              - entity: sensor.drancy_bssid
+                name: 'Wi-Fi access point'
+              - entity: sensor.drancy_storage
+                name: Storage
+              - entity: sensor.drancy_audio_output
+                name: 'Audio output'
+              - entity: sensor.drancy_app_version
+                name: 'App version'
+              - entity: sensor.drancy_location_permission
+                name: 'Location permission'
+              - entity: sensor.drancy_last_update_trigger
+                name: 'Last update trigger'
+              - entity: sensor.drancy_focus_name
+                name: 'Focus name'
+              - entity: sensor.drancy_sim_1
+                name: 'SIM 1'
+              - entity: sensor.drancy_sim_2
+                name: 'SIM 2'
+              - entity: binary_sensor.drancy_focus
+                name: Focus
+              - entity: binary_sensor.drancy_kiosk_mode
+                name: 'Kiosk mode'
+              - entity: binary_sensor.drancy_kiosk_screensaver
+                name: 'Kiosk screensaver'

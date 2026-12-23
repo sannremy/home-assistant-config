@@ -1,15 +1,15 @@
 - id: create_weekly_backup
   alias: "Backup - Create snapshot weekly"
-  trigger:
-    platform: time
+  triggers:
+    trigger: time
     at: '04:00:00'
-  condition:
+  conditions:
     condition: time
     weekday:
       - mon
       - fri
-  action:
-    - service: hassio.backup_partial
+  actions:
+    - action: hassio.backup_partial
       data:
         name: Hassio - {{now().strftime('%y-%m-%d')}}
         addons:
@@ -17,263 +17,243 @@
           - core_git_pull
           - a0d7b954_ftp
           - core_mariadb
-          - local-suez-tout-sur-mon-eau
-          # - local-edf-tempo (disabled, re-enable with the edf-tempo addon)
-          # - local-edf-electricity (disabled, re-enable with the edf-electricity addon)
+          # - local_edf-electricity (disabled, re-enable with the edf-electricity addon)
         homeassistant: true
         folders:
           - addons/local
           - ssl
 - id: dropbox_sync_upload
   alias: "Dropbox sync - Backup"
-  trigger:
-    platform: time
+  triggers:
+    trigger: time
     at: '06:00:00'
-  condition:
+  conditions:
     condition: time
     weekday:
       - mon
       - fri
-  action:
-    - service: shell_command.dropbox_sync
+  actions:
+    - action: shell_command.dropbox_sync
 - id: netatmo_ftp_clean_up
   alias: "Netatmo - FTP clean up"
-  trigger:
-    platform: time_pattern
+  triggers:
+    trigger: time_pattern
     hours: "*"
     minutes: "00"
-  action:
-    - service: shell_command.netatmo_ftp_clean_up
+  actions:
+    - action: shell_command.netatmo_ftp_clean_up
 - id: notify_fiber_disconnection
   alias: "Notify - Fiber disconnection"
-  trigger:
-    - platform: state
+  triggers:
+    - trigger: state
       entity_id:
         - binary_sensor.fiber_connection
       from: 'on'
       to: 'off'
-  action:
-    - service: !secret notify_mobile_me
+  actions:
+    - action: !secret notify_mobile_me
       data:
         message: "Fiber connection lost"
         title: "Oh noes! 😖"
 - id: notify_fiber_connection
   alias: "Notify - Fiber connection"
-  trigger:
-    - platform: state
+  triggers:
+    - trigger: state
       entity_id:
         - binary_sensor.fiber_connection
       from: 'off'
       to: 'on'
-  action:
-    - service: !secret notify_mobile_me
+  actions:
+    - action: !secret notify_mobile_me
       data:
-        message: "Fiber connection restored"
+        message: >-
+          {% set cut = states('sensor.fiber_last_cut') | as_datetime(trigger.from_state.last_changed) | as_local %}
+          {% set minutes = ((now() - cut).total_seconds() // 60) | int %}
+          Fiber connection restored. Cut on {{ cut.strftime('%d/%m at %H:%M') }},
+          down for {{ minutes // 60 }} h {{ '%02d' | format(minutes % 60) }} min.
         title: "Yay! 🎉"
 - id: notify_vigicrue
   alias: "Notify - Vigicrue"
-  trigger:
-    platform: numeric_state
+  triggers:
+    trigger: numeric_state
     entity_id: sensor.rest_vigicrue_hydro_observation
     above: 2.0
-  action:
-    - service: !secret notify_mobile_me
+  actions:
+    - action: !secret notify_mobile_me
       data:
-        message: "Vigicrue alert"
-        title: "Above 1.8m 🌊"
+        message: "Vigicrue alert: {{ trigger.to_state.state }} m"
+        title: "Above 2.0m 🌊"
 - id: notify_suez_water
   alias: "Notify - Suez"
-  trigger:
-    platform: numeric_state
-    entity_id: sensor.suez_water_consumption
+  triggers:
+    trigger: numeric_state
+    entity_id: !secret suez_water_usage_entity
     above: 500
-  action:
-    - service: !secret notify_mobile_me
+  actions:
+    - action: !secret notify_mobile_me
       data:
         message: "Suez alert"
         title: "Above 500L 💧"
 - id: notify_dryer1_finished
   alias: "Notify - Dryer 1 finished"
-  trigger:
-    - platform: event
+  triggers:
+    - trigger: event
       event_type: timer.finished
       event_data:
         entity_id: timer.dryer1
-  action:
-    - service: !secret notify_mobile_me
+  actions:
+    - action: !secret notify_mobile_me
       data:
         message: "Dryer ♨️"
         title: "00:45 finished"
 - id: notify_dryer2_finished
   alias: "Notify - Dryer 2 finished"
-  trigger:
-    - platform: event
+  triggers:
+    - trigger: event
       event_type: timer.finished
       event_data:
         entity_id: timer.dryer2
-  action:
-    - service: !secret notify_mobile_me
+  actions:
+    - action: !secret notify_mobile_me
       data:
         message: "Dryer ♨️"
         title: "01:05 finished"
 - id: notify_dryer3_finished
   alias: "Notify - Dryer 3 finished"
-  trigger:
-    - platform: event
+  triggers:
+    - trigger: event
       event_type: timer.finished
       event_data:
         entity_id: timer.dryer3
-  action:
-    - service: !secret notify_mobile_me
+  actions:
+    - action: !secret notify_mobile_me
       data:
         message: "Dryer ♨️"
         title: "02:00 finished"
 - id: aqara_dryer1_pressed
   alias: "Button - Dryer 1 pressed"
-  trigger:
-    - platform: event
+  triggers:
+    - trigger: event
       event_type: zha_event
       event_data:
         device_id: 4a935d6fdf67c4b4ee185ebe93011d77
-  condition:
+  conditions:
     - condition: template
       value_template: '{{ trigger.event.data.command == "single" }}'
-  action:
-    - service: timer.start
+  actions:
+    - action: timer.start
       target:
         entity_id: timer.dryer1
 - id: aqara_dryer2_pressed
   alias: "Button - Dryer 2 pressed"
-  trigger:
-    - platform: event
+  triggers:
+    - trigger: event
       event_type: zha_event
       event_data:
         device_id: 4a935d6fdf67c4b4ee185ebe93011d77
-  condition:
+  conditions:
     - condition: template
       value_template: '{{ trigger.event.data.command == "double" }}'
-  action:
-    - service: timer.start
+  actions:
+    - action: timer.start
       target:
         entity_id: timer.dryer2
 - id: aqara_dryer3_pressed
   alias: "Button - Dryer 3 pressed"
-  trigger:
-    - platform: event
+  triggers:
+    - trigger: event
       event_type: zha_event
       event_data:
         device_id: 4a935d6fdf67c4b4ee185ebe93011d77
-  condition:
+  conditions:
     - condition: template
       value_template: '{{ trigger.event.data.command == "hold" }}'
-  action:
-    - service: timer.start
+  actions:
+    - action: timer.start
       target:
         entity_id: timer.dryer3
-# EDF Tempo (disabled, re-enable with the edf-tempo addon)
-# - id: notify_edf_tempo
-#   alias: "Notify - EDF Tempo"
-#   trigger:
-#     - platform: state
-#       entity_id: sensor.tempo_tomorrow
-#       not_to:
-#         - NON_DEFINI
-#   action:
-#     - service: !secret notify_mobile_me
-#       data:
-#         message: "EDF Tempo - Tomorrow"
-#         title: "{{ states('sensor.tempo_tomorrow')|replace('TEMPO_', '')|capitalize }} ⚡"
-# - id: toggle_light_bulb
-#   alias: "Light - Toggle light bulb"
-#   trigger:
-#     - platform: state
-#       entity_id: binary_sensor.mini_pir_sensor_motion
-#   action:
-#     - service: "light.turn_{{ trigger.to_state.state }}"
-#       target:
-#         entity_id: light.light_bulb_zigbee_light
+- id: notify_edf_tempo
+  alias: "Notify - EDF Tempo"
+  triggers:
+    - trigger: state
+      entity_id: sensor.tempo_tomorrow
+      # Only a published colour, not a return from an outage
+      not_from:
+        - unavailable
+      to:
+        - Bleu
+        - Blanc
+        - Rouge
+  actions:
+    - action: !secret notify_mobile_me
+      data:
+        message: "EDF Tempo - Tomorrow"
+        title: "{{ trigger.to_state.state }} ⚡"
 - id: notify_letter_box_opened
   alias: "Notify - Letter box opened"
-  trigger:
-    - platform: state
+  triggers:
+    - trigger: state
       entity_id: binary_sensor.mini_pir_sensor_motion
       from: 'off'
       to: 'on'
-  action:
-    - service: !secret notify_mobile_me
+  actions:
+    - action: !secret notify_mobile_me
       data:
         message: "Letter box opened"
         title: "✉️ opened"
 - id: notify_letter_box_closed
   alias: "Notify - Letter box closed"
-  trigger:
-    - platform: state
+  triggers:
+    - trigger: state
       entity_id: binary_sensor.mini_pir_sensor_motion
       from: 'on'
       to: 'off'
-  action:
-    - service: !secret notify_mobile_me
+  actions:
+    - action: !secret notify_mobile_me
       data:
         message: "Letter box closed"
         title: "✉️ closed"
-# EDF addons (disabled, re-enable with the edf-tempo / edf-electricity addons)
-# - id: start_edf_tempo_addon
-#   alias: "EDF Tempo - Start addon"
-#   trigger:
-#     - platform: time_pattern
-#       minutes: '05'
-#   action:
-#     - service: hassio.addon_start
-#       data:
-#         addon: local_edf-tempo
+# EDF electricity and gas (disabled, re-enable with the edf-electricity addon)
 # - id: start_edf_electricity
 #   alias: "EDF Electricity - Start addon"
-#   trigger:
-#     - platform: time_pattern
+#   triggers:
+#     - trigger: time_pattern
 #       hours: "21"
 #       minutes: "17"
-#   action:
-#     - service: hassio.addon_start
+#   actions:
+#     - action: hassio.addon_start
 #       data:
 #         addon: local_edf-electricity
-- id: start_suez_water
-  alias: "Suez Water - Start addon"
-  trigger:
-    - platform: time_pattern
-      hours: "22"
-      minutes: "02"
-  action:
-    - service: hassio.addon_start
-      data:
-        addon: local_suez_tout_sur_mon_eau
 - id: periodic_camera_snapshot
   alias: "Camera - Periodic snapshot"
-  trigger:
-    - platform: time_pattern
+  triggers:
+    - trigger: time_pattern
       seconds: "/30"
   actions:
     - action: camera.snapshot
       target:
-         entity_id: camera.sonnette
+        entity_id: camera.sonnette
       data:
         filename: "/share/netatmo/snapshots/sonnette/sonnette_{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg"
-    # - action: camera.snapshot
-    #   target:
-    #      entity_id: camera.netatmo_presence
-    #   data:
-    #     filename: "/share/netatmo/snapshots/backyard/backyard_{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg"
     - action: camera.snapshot
       target:
-         entity_id: camera.mimi_camera
+        entity_id: camera.mimi_camera
       data:
         filename: "/share/netatmo/snapshots/home/home_{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg"
 - id: meteociel_rain_update
   alias: "Meteociel - Rain forecast update"
-  trigger:
-    - platform: homeassistant
+  triggers:
+    - trigger: homeassistant
       event: start
-    - platform: time_pattern
+    - trigger: time_pattern
       minutes: "10"
-  action:
-    - service: shell_command.meteociel_update
+  actions:
+    - action: shell_command.meteociel_update
+    - action: homeassistant.update_entity
+      data:
+        entity_id:
+          - sensor.meteociel_rain_24h_pessimistic
+          - sensor.meteociel_rain_48h_pessimistic
+          - sensor.meteociel_rain_48h_optimistic
+          - sensor.meteociel_rain_peak_1h
   mode: single

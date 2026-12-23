@@ -1,18 +1,28 @@
 entities:
   # Fiber connectivity
   - binary_sensor.fiber_connection
+  - sensor.fiber_last_cut
+  - sensor.fiber_last_restored
+  - sensor.healthcheck_internet
 
   # Raspberry Pi temperature
   - sensor.rasp_temperature
+  - binary_sensor.rpi_power_status
 
   # Water consumption
-  - sensor.suez_water_consumption
+  - !secret suez_water_usage_entity
 
   # River level
   - sensor.rest_vigicrue_hydro_observation
 
   # Rain gauge
   - sensor.netatmo_rain_gauge_rain
+  - sensor.netatmo_rain_gauge_sum_rain_1
+  - sensor.netatmo_rain_gauge_sum_rain_24
+
+  # Wind
+  - sensor.netatmo_anemometer_wind_strength
+  - sensor.netatmo_anemometer_gust_strength
 
   # Meteociel rain forecast (see ./shell/meteociel_fetch.py)
   - sensor.meteociel_rain_24h_pessimistic
@@ -20,8 +30,9 @@ entities:
   - sensor.meteociel_rain_48h_optimistic
   - sensor.meteociel_rain_peak_1h
 
-  # EDF Tempo (disabled, re-enable with the edf-tempo addon)
-  # - sensor.tempo_today
+  # EDF Tempo
+  - sensor.tempo_today
+  - sensor.tempo_tomorrow
 
   # Electricity consumption (disabled, re-enable with the edf-electricity addon)
   # - sensor.edf_electricity_consumption_kwh
@@ -41,6 +52,9 @@ entities:
   - sensor.thermostat_battery_percent_2
   - sensor.aqara_mini_switch_battery
   - sensor.mini_pir_sensor_battery
+  - sensor.garage_battery
+  - sensor.window_kitchen_battery
+  - sensor.main_door_battery
 
   # CO2 levels
   - sensor.netatmo_attic_co2
@@ -69,5 +83,26 @@ entities:
   - sensor.netatmo_living_room_pressure
   - sensor.netatmo_mimi_health_coach_pressure
 
+  # Noise levels and air quality
+  - sensor.netatmo_living_room_noise
+  - sensor.netatmo_mimi_health_coach_noise
+  - sensor.netatmo_mimi_health_coach_health
+
+  # Heating
+  - climate.office_1f
+  - binary_sensor.thermostat_boiler
+
+  # Doors and windows
+  - binary_sensor.garage_garage_door
+  - binary_sensor.main_door_door
+  - binary_sensor.window_kitchen_window
+
+  # Dryer timers
+  - timer.dryer1
+  - timer.dryer2
+  - timer.dryer3
+
   # Letter box
+  - binary_sensor.letter_box
+  - sensor.letter_box_last_opened
   - binary_sensor.mini_pir_sensor_motion

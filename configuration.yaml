@@ -9,7 +9,7 @@ homeassistant:
   temperature_unit: C
   time_zone: Europe/Paris
   country: FR
-  whitelist_external_dirs:
+  allowlist_external_dirs:
     - /share/netatmo
 
 # Integration, users, history, etc.
@@ -38,7 +38,6 @@ sun:
 # Frontend config (see ./ui-lovelace.yaml)
 frontend:
 lovelace:
-  resource_mode: yaml
   dashboards:
     lovelace:
       mode: yaml
@@ -49,6 +48,56 @@ lovelace:
 
 # System health report
 system_health:
+
+# EDF Tempo colours (https://www.calendrier-tempo.fr, no account or key)
+# The site asks for at most one call every 30 minutes.
+rest:
+  - resource: https://www.calendrier-tempo.fr/api/today
+    scan_interval: 1800
+    sensor:
+      - name: tempo_today
+        unique_id: tempo_today
+        icon: mdi:home-lightning-bolt
+        value_template: >-
+          {% set color = value_json.couleur | default('', true) | capitalize %}
+          {{ color if color in ['Bleu', 'Blanc', 'Rouge'] else 'unknown' }}
+      - name: tempo_peak_price
+        unique_id: tempo_peak_price
+        icon: mdi:cash
+        unit_of_measurement: €/kWh
+        value_template: '{{ value_json.tarif.hp }}'
+      - name: tempo_off_peak_price
+        unique_id: tempo_off_peak_price
+        icon: mdi:cash
+        unit_of_measurement: €/kWh
+        value_template: '{{ value_json.tarif.hc }}'
+  - resource: https://www.calendrier-tempo.fr/api/tomorrow
+    scan_interval: 1800
+    sensor:
+      - name: tempo_tomorrow
+        unique_id: tempo_tomorrow
+        icon: mdi:home-lightning-bolt-outline
+        value_template: >-
+          {% set color = value_json.couleur | default('', true) | capitalize %}
+          {{ color if color in ['Bleu', 'Blanc', 'Rouge'] else 'unknown' }}
+  - resource: https://www.calendrier-tempo.fr/api/remaining
+    scan_interval: 1800
+    sensor:
+      - name: remaining_bleu_days
+        unique_id: remaining_bleu_days
+        icon: mdi:calendar-multiselect
+        unit_of_measurement: days
+        value_template: '{{ value_json.remaining.BLEU }}'
+      - name: remaining_blanc_days
+        unique_id: remaining_blanc_days
+        icon: mdi:calendar-multiselect
+        unit_of_measurement: days
+        value_template: '{{ value_json.remaining.BLANC }}'
+      - name: remaining_rouge_days
+        unique_id: remaining_rouge_days
+        icon: mdi:calendar-multiselect
+        unit_of_measurement: days
+        value_template: '{{ value_json.remaining.ROUGE }}'
 
 sensor:
   # Vigicrue (flood monitoring)
@@ -79,17 +128,21 @@ command_line:
     # Raspberry Pi CPU temperature
   - sensor:
       name: rasp_temperature
+      unique_id: rasp_temperature
       command: 'cat /sys/class/thermal/thermal_zone0/temp'
       value_template: '{{value | multiply(0.001) | round}}'
       scan_interval: 900
       unit_of_measurement: °C
+      device_class: temperature
+      state_class: measurement
 
     # Meteociel rain forecast (see ./shell/meteociel_fetch.py)
   - sensor:
       name: meteociel_rain_24h_pessimistic
       unique_id: meteociel_rain_24h_pessimistic
       command: 'python3 /config/shell/meteociel_fetch.py --query'
-      value_template: '{{ value_json.rain_24h_pessimistic | float(0) | round(1) }}'
+      value_template: '{{ value_json.rain_24h_pessimistic }}'
+      availability: '{{ value_json.rain_24h_pessimistic is not none }}'
       unit_of_measurement: mm
       device_class: precipitation
       state_class: measurement
@@ -98,7 +151,8 @@ command_line:
       name: meteociel_rain_48h_pessimistic
       unique_id: meteociel_rain_48h_pessimistic
       command: 'python3 /config/shell/meteociel_fetch.py --query'
-      value_template: '{{ value_json.rain_48h_pessimistic | float(0) | round(1) }}'
+      value_template: '{{ value_json.rain_48h_pessimistic }}'
+      availability: '{{ value_json.rain_48h_pessimistic is not none }}'
       unit_of_measurement: mm
       device_class: precipitation
       state_class: measurement
@@ -110,7 +164,8 @@ command_line:
       name: meteociel_rain_48h_optimistic
       unique_id: meteociel_rain_48h_optimistic
       command: 'python3 /config/shell/meteociel_fetch.py --query'
-      value_template: '{{ value_json.rain_48h_optimistic | float(0) | round(1) }}'
+      value_template: '{{ value_json.rain_48h_optimistic }}'
+      availability: '{{ value_json.rain_48h_optimistic is not none }}'
       unit_of_measurement: mm
       device_class: precipitation
       state_class: measurement
@@ -119,7 +174,8 @@ command_line:
       name: meteociel_rain_peak_1h
       unique_id: meteociel_rain_peak_1h
       command: 'python3 /config/shell/meteociel_fetch.py --query'
-      value_template: '{{ value_json.peak_1h | float(0) | round(1) }}'
+      value_template: '{{ value_json.peak_1h }}'
+      availability: '{{ value_json.peak_1h is not none }}'
       unit_of_measurement: mm/h
       device_class: precipitation_intensity
       state_class: measurement
@@ -128,19 +184,22 @@ command_line:
 timer:
   dryer1:
     duration: '00:45:00'
+    restore: true
     icon: mdi:tumble-dryer
   dryer2:
     duration: '01:05:00'
+    restore: true
     icon: mdi:tumble-dryer
   dryer3:
     duration: '02:00:00'
+    restore: true
     icon: mdi:tumble-dryer
 
 # Shell commands
 shell_command:
   netatmo_ftp_clean_up: bash /config/shell/netatmo_ftp_clean_up.sh
   dropbox_sync: bash /config/shell/dropbox_sync.sh / 10
-  meteociel_update: python3 /config/shell/meteociel_fetch.py
+  meteociel_update: !secret meteociel_update_command
 
 group: !include groups.yaml
 automation: !include automations.yaml
