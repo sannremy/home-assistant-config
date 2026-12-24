@@ -38,6 +38,43 @@ views:
             grid_options:
               rows: 4
 
+      # Planes near home (see ./shell/orly_flights.py)
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Planes at Orly'
+            icon: mdi:airplane
+          - type: markdown
+            content: |
+              {%- set source = 'sensor.orly_flights' %}
+              {%- macro line(plane, time='') %}
+              {%- set landing = plane.movement == 'landing' %}
+              <ha-icon icon="mdi:airplane-{{ 'landing' if landing else 'takeoff' }}"></ha-icon> {{ 'Landing' if landing else 'Taking off' }}: **{{ plane.company or 'Unknown company' }}**
+              {%- if plane.city %} {{ 'from' if landing else 'to' }} {{ plane.city }}{% else %}, {{ 'origin' if landing else 'destination' }} unknown{% endif %}
+              <small>{{ [time, plane.flight, plane.aircraft, '%d m' % plane.height] | select | join(' · ') }}</small>
+              {% endmacro %}
+              {%- if not has_value(source) %}
+              Flight data is not available right now.
+              {%- else %}
+              {%- for plane in state_attr(source, 'visible') or [] %}
+              {{ line(plane) }}
+              {%- else %}
+              No plane in sight.
+              {%- endfor %}
+              {%- set recent = state_attr(source, 'recent') or [] %}
+              {%- if recent %}
+
+              ---
+
+              **Last seen**
+              {% for plane in recent %}
+              {{ line(plane, plane.time) }}
+              {%- endfor %}
+              {%- endif %}
+              {%- endif %}
+
+              <small>Positions: [adsb.fi](https://adsb.fi)</small>
+
       # Letter box
       - type: grid
         cards:

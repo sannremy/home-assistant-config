@@ -185,6 +185,22 @@ command_line:
       state_class: measurement
       scan_interval: 3600
 
+    # Planes taking off from or landing at Orly, near home (see ./shell/orly_flights.py)
+    # adsb.fi allows one call per second. Not recorded in history_include.yaml, on purpose.
+  - sensor:
+      name: orly_flights
+      unique_id: orly_flights
+      icon: mdi:airplane
+      command: >-
+        python3 /config/shell/orly_flights.py
+        {{ state_attr('zone.home', 'latitude') }} {{ state_attr('zone.home', 'longitude') }}
+      value_template: '{{ value_json.count }}'
+      availability: '{{ value_json is defined and value_json.available }}'
+      scan_interval: 20
+      json_attributes:
+        - visible
+        - recent
+
 timer:
   dryer1:
     duration: '00:45:00'

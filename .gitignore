@@ -13,6 +13,7 @@
 !shell/dropbox_sync.sh
 !shell/meteociel_fetch.py
 !shell/wifi_reconnect.py
+!shell/orly_flights.py
 
 # Ignore folders.
 .storage
