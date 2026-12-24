@@ -14,12 +14,15 @@
 !shell/meteociel_fetch.py
 !shell/wifi_reconnect.py
 !shell/orly_flights.py
+!shell/flood_forecast.py
+!shell/flood_model.json
 
 # Ignore folders.
 .storage
 .cloud
 .google.token
 node_modules
+www/flood
 
 # Ensure these YAML files are ignored, otherwise your secret data/credentials will leak.
 ip_bans.yaml

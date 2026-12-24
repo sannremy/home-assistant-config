@@ -675,6 +675,51 @@ views:
     max_columns: 3
     sections:
 
+      # Flood forecast (see ./shell/flood_forecast.py)
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Flood risk, next 48 h'
+            icon: mdi:home-flood
+          - type: tile
+            entity: sensor.flood_chance_48h
+            name: 'Chance of 2.0 m'
+          - type: tile
+            entity: sensor.flood_peak_48h
+            name: 'Expected peak'
+          - type: markdown
+            content: |
+              {% set risk, peak, list = 'sensor.flood_chance_48h', 'sensor.flood_peak_48h', 'sensor.flood_forecast_hours' %}
+              {% if has_value(risk) and has_value(peak) and has_value(list) %}
+              {% set passing = state_attr(risk, 'passing_time') %}
+              {% if states('sensor.rest_vigicrue_hydro_observation') | float(0) > 2 %}
+              The river is **above 2.0 m** now.
+              {%- elif passing %}
+              Would pass 2.0 m: **{{ (passing | as_datetime).strftime('%A around %H:%M') }}**
+              {%- endif %}
+              Likely peak: **{{ '%.2f' | format(state_attr(peak, 'peak_low')) }} to {{ '%.2f' | format(state_attr(peak, 'peak_high')) }} m**, {{ (state_attr(peak, 'peak_time') | as_datetime).strftime('%A around %H:%M') }}
+              Confidence: **{{ state_attr(risk, 'confidence') }}**
+
+              ![Expected river level and chance for each hour. The same numbers are in the lists below.]({{ state_attr(list, 'graph') }})
+
+              {% for day, rows in state_attr(list, 'hours') | groupby('day') %}
+              <details>
+              <summary>{{ (day | as_datetime).strftime('%A') }} by hour: up to {{ rows | map(attribute='chance') | max }}%, {{ '%.2f' | format(rows | map(attribute='level') | max) }} m</summary>
+
+              | Hour | Chance | Level | Range | Confidence |
+              |:-----|-------:|------:|:-----:|:-----------|
+              {%- for row in rows %}
+              | {{ row.hour }} | {{ row.chance }}% | {{ '%.2f' | format(row.level) }} | {{ '%.2f' | format(row.low) }}–{{ '%.2f' | format(row.high) }} | {{ row.confidence }} |
+              {%- endfor %}
+
+              </details>
+              {% endfor %}
+
+              Updated at {{ (state_attr(risk, 'updated') | as_datetime).strftime('%H:%M') }} from {{ state_attr(risk, 'forecasts') }} rain forecasts by [Open-Meteo](https://open-meteo.com) and Meteociel. This is a home estimate, not an official warning, and it can miss sudden storms.
+              {% else %}
+              No forecast right now, because a service it needs did not answer. The next try is at quarter past the hour.
+              {% endif %}
+
       # Vigicrue river level
       - type: grid
         cards:
@@ -1254,6 +1299,8 @@ views:
                 name: 'Snapshot clean-up'
               - entity: automation.meteociel_rain_forecast_update
                 name: 'Rain forecast download'
+              - entity: automation.flood_forecast_update
+                name: 'Flood forecast update'
               - entity: automation.backup_create_snapshot_weekly
                 name: Backup
               - entity: automation.dropbox_sync_backup

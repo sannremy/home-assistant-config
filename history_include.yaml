@@ -31,6 +31,10 @@ entities:
   - sensor.meteociel_rain_48h_optimistic
   - sensor.meteociel_rain_peak_1h
 
+  # Flood forecast (see ./shell/flood_forecast.py)
+  - sensor.flood_chance_48h
+  - sensor.flood_peak_48h
+
   # EDF Tempo
   - sensor.tempo_today
   - sensor.tempo_tomorrow

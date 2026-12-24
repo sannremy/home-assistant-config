@@ -113,6 +113,8 @@ sensor:
     resource: !secret rest_vigicrue_hydro_observation_url
     method: !secret rest_vigicrue_hydro_observation_method
     value_template: '{{value_json.Serie.ObssHydro[-1].ResObsHydro}}'
+    # The station sometimes sends an impossible value, such as 301 m instead of 0.30 m
+    availability: '{{ value_json is defined and 0 < value_json.Serie.ObssHydro[-1].ResObsHydro | float(0) < 10 }}'
     json_attributes_path: Serie
     json_attributes:
       - CdStationHydro
@@ -188,6 +190,51 @@ command_line:
       state_class: measurement
       scan_interval: 3600
 
+    # Chance that the river passes 2.0 m in the next 48 hours (see ./shell/flood_forecast.py)
+    # flood_forecast_hours is not recorded in history_include.yaml, on purpose.
+  - sensor:
+      name: flood_chance_48h
+      unique_id: flood_chance_48h
+      icon: mdi:home-flood
+      command: 'python3 /config/shell/flood_forecast.py --query'
+      value_template: '{{ value_json.chance }}'
+      availability: '{{ value_json is defined and value_json.available }}'
+      unit_of_measurement: '%'
+      state_class: measurement
+      scan_interval: 3600
+      json_attributes:
+        - passing_time
+        - confidence
+        - forecasts
+        - missing
+        - updated
+  - sensor:
+      name: flood_peak_48h
+      unique_id: flood_peak_48h
+      icon: mdi:waves-arrow-up
+      command: 'python3 /config/shell/flood_forecast.py --query'
+      value_template: '{{ value_json.peak }}'
+      availability: '{{ value_json is defined and value_json.available }}'
+      unit_of_measurement: m
+      device_class: distance
+      state_class: measurement
+      scan_interval: 3600
+      json_attributes:
+        - peak_low
+        - peak_high
+        - peak_time
+  - sensor:
+      name: flood_forecast_hours
+      unique_id: flood_forecast_hours
+      icon: mdi:chart-timeline-variant
+      command: 'python3 /config/shell/flood_forecast.py --query'
+      value_template: '{{ value_json.hours | count }}'
+      availability: '{{ value_json is defined and value_json.available }}'
+      scan_interval: 3600
+      json_attributes:
+        - graph
+        - hours
+
     # Planes taking off from or landing at Orly, near home (see ./shell/orly_flights.py)
     # adsb.fi allows one call per second. Not recorded in history_include.yaml, on purpose.
   - sensor:
@@ -223,6 +270,10 @@ shell_command:
   netatmo_ftp_clean_up: bash /config/shell/netatmo_ftp_clean_up.sh
   dropbox_sync: bash /config/shell/dropbox_sync.sh / 10
   meteociel_update: !secret meteociel_update_command
+  flood_forecast_update: >-
+    python3 /config/shell/flood_forecast.py --update
+    {{ state_attr('sensor.rest_vigicrue_hydro_observation', 'CdStationHydro') }}
+    {{ states('sensor.netatmo_rain_gauge_sum_rain_1') }}
   wifi_reconnect: python3 /config/shell/wifi_reconnect.py
 
 group: !include groups.yaml
