@@ -23,6 +23,7 @@ function remove_old_files () {
 
     # Remove files older than 2 days in snapshots folder
     find /share/netatmo/snapshots/sonnette -type f -mtime +1 -exec rm {} \;
+    find /share/netatmo/snapshots/garage -type f -mtime +1 -exec rm {} \;
     find /share/netatmo/snapshots/home -type f -mtime +1 -exec rm {} \;
 }
 

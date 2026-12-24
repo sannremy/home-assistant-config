@@ -240,6 +240,11 @@
         entity_id: camera.mimi_camera
       data:
         filename: "/share/netatmo/snapshots/home/home_{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg"
+    - action: camera.snapshot
+      target:
+        entity_id: camera.garage_garage_camera
+      data:
+        filename: "/share/netatmo/snapshots/garage/garage_{{ now().strftime('%Y%m%d-%H%M%S') }}.jpg"
 - id: meteociel_rain_update
   alias: "Meteociel - Rain forecast update"
   triggers:
