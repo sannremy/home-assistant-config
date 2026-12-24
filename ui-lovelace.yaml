@@ -38,43 +38,6 @@ views:
             grid_options:
               rows: 4
 
-      # Planes near home (see ./shell/orly_flights.py)
-      - type: grid
-        cards:
-          - type: heading
-            heading: 'Planes at Orly'
-            icon: mdi:airplane
-          - type: markdown
-            content: |
-              {%- set source = 'sensor.orly_flights' %}
-              {%- macro line(plane, time='') %}
-              {%- set landing = plane.movement == 'landing' %}
-              <ha-icon icon="mdi:airplane-{{ 'landing' if landing else 'takeoff' }}"></ha-icon> {{ 'Landing' if landing else 'Taking off' }}: **{{ plane.company or 'Unknown company' }}**
-              {%- if plane.city %} {{ 'from' if landing else 'to' }} {{ plane.city }}{% else %}, {{ 'origin' if landing else 'destination' }} unknown{% endif %}
-              <small>{{ [time, plane.flight, plane.aircraft, '%d m' % plane.height] | select | join(' · ') }}</small>
-              {% endmacro %}
-              {%- if not has_value(source) %}
-              Flight data is not available right now.
-              {%- else %}
-              {%- for plane in state_attr(source, 'visible') or [] %}
-              {{ line(plane) }}
-              {%- else %}
-              No plane in sight.
-              {%- endfor %}
-              {%- set recent = state_attr(source, 'recent') or [] %}
-              {%- if recent %}
-
-              ---
-
-              **Last seen**
-              {% for plane in recent %}
-              {{ line(plane, plane.time) }}
-              {%- endfor %}
-              {%- endif %}
-              {%- endif %}
-
-              <small>Positions: [adsb.fi](https://adsb.fi)</small>
-
       # Letter box
       - type: grid
         cards:
@@ -189,6 +152,39 @@ views:
           - type: tile
             entity: sensor.tempo_off_peak_price
             name: 'Off-peak'
+
+      # Suez water (official integration)
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Water use'
+            icon: mdi:water
+          - type: tile
+            entity: !secret suez_water_usage_entity
+            name: Yesterday
+          - type: tile
+            entity: !secret suez_water_price_entity
+            name: Price
+          - type: statistics-graph
+            title: 'Litres per day'
+            days_to_show: 30
+            period: day
+            chart_type: bar
+            stat_types:
+              - change
+            entities:
+              - entity: !secret suez_water_statistic_id
+                name: Water
+          - type: statistics-graph
+            title: 'Cost per month'
+            days_to_show: 365
+            period: month
+            chart_type: bar
+            stat_types:
+              - change
+            entities:
+              - entity: !secret suez_water_cost_statistic_id
+                name: Cost
 
       # Cameras
       - type: grid
@@ -430,45 +426,12 @@ views:
             entity: sensor.office_1f_office_1f_setpoint_end_time
             name: 'Setpoint ends'
 
-  - title: 'Water and weather'
+  - title: 'River and weather'
     path: water-weather
     icon: mdi:weather-partly-rainy
     type: sections
     max_columns: 3
     sections:
-
-      # Suez water (official integration)
-      - type: grid
-        cards:
-          - type: heading
-            heading: 'Water use'
-            icon: mdi:water
-          - type: tile
-            entity: !secret suez_water_usage_entity
-            name: Yesterday
-          - type: tile
-            entity: !secret suez_water_price_entity
-            name: Price
-          - type: statistics-graph
-            title: 'Litres per day'
-            days_to_show: 30
-            period: day
-            chart_type: bar
-            stat_types:
-              - change
-            entities:
-              - entity: !secret suez_water_statistic_id
-                name: Water
-          - type: statistics-graph
-            title: 'Cost per month'
-            days_to_show: 365
-            period: month
-            chart_type: bar
-            stat_types:
-              - change
-            entities:
-              - entity: !secret suez_water_cost_statistic_id
-                name: Cost
 
       # Vigicrue river level
       - type: grid
@@ -671,6 +634,75 @@ views:
           - type: tile
             entity: sensor.sun_next_midnight
             name: 'Solar midnight'
+
+  # Planes near home (see ./shell/orly_flights.py)
+  - title: Planes
+    path: planes
+    icon: mdi:airplane
+    type: sections
+    max_columns: 2
+    sections:
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'In sight'
+            icon: mdi:airplane
+          - type: markdown
+            planes: visible
+            content: &planes |
+              {%- macro small(parts) %}
+              {%- set text = parts | select | join(' · ') %}
+              {%- if text %}
+              <small>{{ text }}</small>
+              {%- endif %}
+              {%- endmacro %}
+              {%- set source = 'sensor.orly_flights' %}
+              {%- set in_sight = config.planes == 'visible' %}
+              {%- if not has_value(source) %}
+              Flight data is not available right now.
+              {%- else %}
+              {%- for plane in state_attr(source, config.planes) or [] %}
+              {%- set landing = plane.movement == 'landing' %}
+              {%- set climb = plane.get('climb') or 0 %}
+              {%- set degrees = plane.get('temperature') %}
+              {%- if plane.get('photo') %}
+              ![{{ plane.get('registration') }}]({{ plane.photo }})
+              {%- endif %}
+              <ha-icon icon="mdi:airplane-{{ 'landing' if landing else 'takeoff' }}"></ha-icon> {{ 'Landing' if landing else 'Taking off' }}: **{{ plane.company or 'Unknown company' }}**
+              {%- if plane.city %} {{ 'from' if landing else 'to' }} {{ plane.city }}{% else %}, {{ 'origin' if landing else 'destination' }} unknown{% endif %}
+              {{- small([
+                '' if in_sight else plane.time,
+                plane.flight,
+                plane.aircraft,
+                plane.get('registration'),
+              ]) }}
+              {{- small([
+                '%d m high' % plane.height,
+                'ground %d km/h' % plane.ground_speed if plane.get('ground_speed'),
+                'air %d km/h' % plane.air_speed if plane.get('air_speed'),
+                '%s %d m/s' % ('climbing' if climb > 0 else 'descending', climb | abs) if climb and in_sight,
+              ]) }}
+              {{- small([
+                'wind %d km/h from the %s' % (plane.wind_speed, plane.wind_from) if plane.get('wind_speed') and plane.get('wind_from'),
+                '%d °C' % degrees if degrees is not none,
+              ]) }}
+
+              {% else %}
+              {{ 'No plane in sight.' if in_sight else 'No plane since Home Assistant restarted.' }}
+              {% endfor %}
+              {%- endif %}
+
+              <small>Positions: [adsb.fi](https://adsb.fi) · Photos: [airport-data.com](https://airport-data.com)</small>
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Last seen'
+            icon: mdi:history
+          - type: markdown
+            planes: recent
+            content: *planes
 
   - title: System
     path: system

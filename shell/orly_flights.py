@@ -6,6 +6,7 @@ and the last ones that were.
 
 - Positions: https://adsb.fi (personal use only, needs a link on the dashboard)
 - Company, origin and destination: https://www.adsbdb.com, then https://hexdb.io
+- Photos: links to https://airport-data.com, given by adsbdb
 
 These services are only asked about the area around Orly. The position of home
 comes from Home Assistant as arguments, so it stays out of this repository and
@@ -47,14 +48,31 @@ CLIMB = 300
 # A plane is gone when it was not seen for this long, in seconds
 GONE_AFTER = 60
 UNAVAILABLE_AFTER = 300
-ROUTE_LIFETIME = 24 * 3600
-ROUTE_RETRY = 60
+# How long a route or a photo is kept, or a failed lookup is left alone
+LOOKUP_LIFETIME = 24 * 3600
+LOOKUP_RETRY = 60
 # Home Assistant stops the command after 15 seconds
 POSITIONS_TIMEOUT = 6
-ROUTES_TIMEOUT = 6
+LOOKUPS_TIMEOUT = 6
 
 # In memory, to spare the SD card. It starts empty when Home Assistant restarts.
 STATE = Path("/dev/shm/orly_flights.json")
+
+ADSBDB = "https://api.adsbdb.com/v0"
+PHOTO = re.compile(r"https://([a-z]+\.)?airport-data\.com/[\w/-]+\.jpe?g")
+
+KNOTS_TO_KMH = 1.852
+FPM_TO_MS = 0.00508
+COMPASS = (
+    "north",
+    "north-east",
+    "east",
+    "south-east",
+    "south",
+    "south-west",
+    "west",
+    "north-west",
+)
 
 # Airports known under the name of a small town, or of an island
 CITIES = {
@@ -131,9 +149,13 @@ def offset(start, end):
     return east, (end[0] - start[0]) * 110.57
 
 
+def climb_rate(plane):
+    return plane.get("baro_rate", plane.get("geom_rate"))
+
+
 def movement(plane, position):
     """Return "landing", "takeoff", or None if it is not clear."""
-    climb = plane.get("baro_rate", plane.get("geom_rate"))
+    climb = climb_rate(plane)
     track = plane.get("track")
     if climb is None or track is None:
         return None
@@ -152,6 +174,32 @@ def aircraft_name(description):
     words = clean(description).split()
     words = [w.capitalize() if w.isalpha() and w.isupper() and len(w) > 3 else w for w in words]
     return re.sub(r"\bA-(?=\d)", "A", " ".join(words))
+
+
+def convert(value, factor=1, step=1):
+    """Convert a measure and round it to a step, or return None if it is missing."""
+    if not isinstance(value, (int, float)):
+        return None
+    return round(value * factor / step) * step
+
+
+def details(plane, known):
+    """Return the measures of a plane. The ones it does not send are None."""
+    wind_from = plane.get("wd")
+    measures = {
+        "ground_speed": convert(plane.get("gs"), KNOTS_TO_KMH, 10),
+        "air_speed": convert(plane.get("tas"), KNOTS_TO_KMH, 10),
+        "climb": convert(climb_rate(plane), FPM_TO_MS),
+    }
+    # Sent now and then, and these change slowly
+    weather = {
+        "wind_speed": convert(plane.get("ws"), KNOTS_TO_KMH, 10),
+        "wind_from": None if wind_from is None else COMPASS[round(wind_from / 45) % 8],
+        "temperature": convert(plane.get("oat")),
+    }
+    for name, value in weather.items():
+        measures[name] = known.get(name) if value is None else value
+    return measures
 
 
 def visible_plane(plane, home, known):
@@ -180,8 +228,9 @@ def visible_plane(plane, home, known):
         "flight": callsign,
         "movement": direction,
         "aircraft": aircraft_name(plane.get("desc")) or plane.get("t"),
-        "height": max(0, int(round(feet * 0.3048, -1))),
-    }
+        "registration": clean(plane.get("r")),
+        "height": max(0, convert(feet, 0.3048, 10)),
+    } | details(plane, known)
 
 
 # Company, origin and destination
@@ -199,16 +248,15 @@ def city(airport, name):
 
 def ask_adsbdb(callsign):
     """Return the company, and the stops as [airport code, city]."""
-    api = "https://api.adsbdb.com/v0"
     company, stops = None, []
-    known = fetch(f"{api}/callsign/{callsign}")
+    known = fetch(f"{ADSBDB}/callsign/{callsign}")
     if known:
         route = known["response"]["flightroute"]
         company = (route["airline"] or {}).get("name")
         airports = [route.get(stop) for stop in ("origin", "midpoint", "destination")]
         stops = [[a["icao_code"], city(a, a["municipality"])] for a in airports if a]
     if not company:
-        known = fetch(f"{api}/airline/{callsign[:3]}")
+        known = fetch(f"{ADSBDB}/airline/{callsign[:3]}")
         company = known["response"][0]["name"] if known else None
     return clean(company), stops
 
@@ -249,7 +297,22 @@ def other_city(route, direction):
     return stops[index][1] if 0 <= index < len(stops) else None
 
 
+# Photo
+
+
+def find_photo(code):
+    """Return the link to a photo of a plane, from its transponder code."""
+    known = fetch(f"{ADSBDB}/aircraft/{code}")
+    link = known["response"]["aircraft"]["url_photo_thumbnail"] if known else None
+    return {"link": link if PHOTO.fullmatch(link or "") else None, "complete": True}
+
+
 # Main
+
+
+def look_up(item):
+    kind, name = item.split()
+    return find_route(name) if kind == "route" else find_photo(name)
 
 
 def load_state():
@@ -257,7 +320,7 @@ def load_state():
         state = json.loads(STATE.read_text())
     except (OSError, ValueError):
         state = {}
-    return {"visible": {}, "recent": [], "routes": {}, "updated": 0} | state
+    return {"visible": {}, "recent": [], "lookups": {}, "updated": 0} | state
 
 
 def save_state(state):
@@ -268,7 +331,7 @@ def save_state(state):
 
 def update(state, home, now):
     """Update the visible and recent planes."""
-    visible, routes = state["visible"], state["routes"]
+    visible, lookups = state["visible"], state["lookups"]
     clock = datetime.fromtimestamp(now, TIMEZONE).strftime("%H:%M")
 
     if CLOSED_UNTIL <= clock < CLOSED_FROM:
@@ -282,28 +345,32 @@ def update(state, home, now):
         code = plane.get("hex")
         shown = visible_plane(plane, home, visible.get(code, {}))
         if shown:
-            visible[code] = shown | {"time": clock, "seen": now}
-
-    for callsign in [c for c, r in routes.items() if now > r["expires"]]:
-        del routes[callsign]
-    unknown = {p["flight"] for p in visible.values()} - routes.keys()
-    found = run_all(find_route, unknown, ROUTES_TIMEOUT)
-    for callsign in unknown:
-        route = found.get(callsign, {})
-        lifetime = ROUTE_LIFETIME if route.get("complete") else ROUTE_RETRY
-        routes[callsign] = route | {"expires": now + lifetime}
-
-    for plane in visible.values():
-        route = routes.get(plane["flight"], {})
-        # Keep what is known if a later lookup fails
-        plane["company"] = route.get("company") or plane.get("company")
-        plane["city"] = other_city(route, plane["movement"]) or plane.get("city")
+            visible[code] = visible.get(code, {}) | shown | {"time": clock, "seen": now}
 
     gone = [code for code, plane in visible.items() if now - plane["seen"] > GONE_AFTER]
     left = sorted((visible.pop(code) for code in gone), key=lambda p: -p["seen"])
     in_sight = {plane["flight"] for plane in visible.values()}
     recent = [p for p in left + state["recent"] if p["flight"] not in in_sight]
     state["recent"] = recent[:RECENT]
+
+    for item in [i for i, found in lookups.items() if now > found["expires"]]:
+        del lookups[item]
+    wanted = {f"route {plane['flight']}" for plane in visible.values()}
+    wanted |= {f"photo {code}" for code in visible}
+    missing = wanted - lookups.keys()
+    results = run_all(look_up, missing, LOOKUPS_TIMEOUT)
+    for item in missing:
+        found = results.get(item, {})
+        lifetime = LOOKUP_LIFETIME if found.get("complete") else LOOKUP_RETRY
+        lookups[item] = found | {"expires": now + lifetime}
+
+    for code, plane in visible.items():
+        route = lookups[f"route {plane['flight']}"]
+        photo = lookups[f"photo {code}"]
+        # Keep what is known if a later lookup fails
+        plane["company"] = route.get("company") or plane.get("company")
+        plane["city"] = other_city(route, plane["movement"]) or plane.get("city")
+        plane["photo"] = photo.get("link") or plane.get("photo")
 
 
 def main():
