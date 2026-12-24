@@ -46,9 +46,12 @@ lovelace:
     lovelace:
       mode: yaml
       filename: ui-lovelace.yaml
-      title: Overview
+      title: Dashboard
       icon: mdi:view-dashboard
       show_in_sidebar: true
+
+# Live video of the cameras
+stream:
 
 # System health report
 system_health:

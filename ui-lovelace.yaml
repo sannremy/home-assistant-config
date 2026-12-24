@@ -91,6 +91,245 @@ views:
             grid_options:
               columns: 12
 
+      # Philips Hue, and the Zigbee bulb
+      - type: grid
+        cards:
+          - type: heading
+            heading: Lights
+            icon: mdi:lightbulb-group
+          - type: heading
+            heading: Salon
+            heading_style: subtitle
+          - type: tile
+            entity: light.salon_salon
+            name: 'Whole room'
+            features_position: inline
+            features:
+              - type: light-brightness
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: select.salon_salon_scene
+            name: Scene
+            icon: mdi:palette
+            features_position: inline
+            features:
+              - type: select-options
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: light.salon_salon_canape
+            name: Canapé
+          - type: tile
+            entity: light.salon_salon_enfilade
+            name: Enfilade
+          - type: tile
+            entity: light.salon_sapin
+            name: Sapin
+          - type: tile
+            entity: light.salon_sapin_segment_1
+            name: 'Sapin 1'
+          - type: tile
+            entity: light.salon_sapin_segment_2
+            name: 'Sapin 2'
+          - type: tile
+            entity: light.salon_sapin_segment_3
+            name: 'Sapin 3'
+          - type: tile
+            entity: light.salon_sapin_segment_4
+            name: 'Sapin 4'
+          - type: tile
+            entity: light.salon_sapin_segment_5
+            name: 'Sapin 5'
+          - type: heading
+            heading: 'Bureau 2e'
+            heading_style: subtitle
+          - type: tile
+            entity: light.bureau_2e_bureau_2e
+            name: 'Whole room'
+            features_position: inline
+            features:
+              - type: light-brightness
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: select.bureau_2e_bureau_2e_scene
+            name: Scene
+            icon: mdi:palette
+            features_position: inline
+            features:
+              - type: select-options
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: light.bureau_2e_hue_play_left
+            name: 'Play left'
+          - type: tile
+            entity: light.bureau_2e_hue_play_right
+            name: 'Play right'
+          - type: heading
+            heading: 'Guest room 2e'
+            heading_style: subtitle
+          - type: tile
+            entity: light.guest_room_2e_guest_room_2e
+            name: 'Whole room'
+            features_position: inline
+            features:
+              - type: light-brightness
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: light.guest_room_2e_guest_2e
+            name: 'Guest 2e'
+          - type: heading
+            heading: Garage
+            heading_style: subtitle
+          - type: tile
+            entity: light.light_bulb_zigbee_light
+            name: 'Garage bulb'
+
+      # LSC smart plugs, through Tuya. The Smart Life app switches them off at 23:30.
+      - type: grid
+        cards:
+          - type: heading
+            heading: 'Smart plugs'
+            icon: mdi:power-socket-fr
+          - type: heading
+            heading: 'TV and consoles'
+            heading_style: subtitle
+          # Switching off asks for a confirmation, switching on does not
+          - type: tile
+            entity: switch.salon_tv_socket
+            name: Plug
+            icon: mdi:television
+            visibility:
+              - condition: state
+                entity: switch.salon_tv_socket
+                state: 'on'
+            tap_action: &salon_tv_off
+              action: perform-action
+              perform_action: switch.turn_off
+              target:
+                entity_id: switch.salon_tv_socket
+              confirmation:
+                text: 'Cut the power of TV and consoles?'
+            icon_tap_action: *salon_tv_off
+          - type: tile
+            entity: switch.salon_tv_socket
+            name: Plug
+            icon: mdi:television
+            visibility:
+              - condition: state
+                entity: switch.salon_tv_socket
+                state_not: 'on'
+            tap_action: &salon_tv_on
+              action: perform-action
+              perform_action: switch.turn_on
+              target:
+                entity_id: switch.salon_tv_socket
+            icon_tap_action: *salon_tv_on
+          - type: tile
+            entity: sensor.salon_tv_power
+            name: Power
+          - type: tile
+            entity: sensor.salon_tv_current
+            name: Current
+          - type: tile
+            entity: sensor.salon_tv_voltage
+            name: Voltage
+          - type: heading
+            heading: 'PC and screens'
+            heading_style: subtitle
+          # Switching off asks for a confirmation, switching on does not
+          - type: tile
+            entity: switch.pc_socket
+            name: Plug
+            icon: mdi:desktop-tower-monitor
+            visibility:
+              - condition: state
+                entity: switch.pc_socket
+                state: 'on'
+            tap_action: &pc_off
+              action: perform-action
+              perform_action: switch.turn_off
+              target:
+                entity_id: switch.pc_socket
+              confirmation:
+                text: 'Cut the power of PC and screens?'
+            icon_tap_action: *pc_off
+          - type: tile
+            entity: switch.pc_socket
+            name: Plug
+            icon: mdi:desktop-tower-monitor
+            visibility:
+              - condition: state
+                entity: switch.pc_socket
+                state_not: 'on'
+            tap_action: &pc_on
+              action: perform-action
+              perform_action: switch.turn_on
+              target:
+                entity_id: switch.pc_socket
+            icon_tap_action: *pc_on
+          - type: tile
+            entity: sensor.pc_power
+            name: Power
+          - type: tile
+            entity: sensor.pc_current
+            name: Current
+          - type: tile
+            entity: sensor.pc_voltage
+            name: Voltage
+          - type: heading
+            heading: 'Electricity used'
+            heading_style: subtitle
+          - type: statistic
+            entity: sensor.salon_tv_total_energy
+            name: 'TV today'
+            period:
+              calendar:
+                period: day
+            stat_type: change
+          - type: statistic
+            entity: sensor.pc_total_energy
+            name: 'PC today'
+            period:
+              calendar:
+                period: day
+            stat_type: change
+          - type: history-graph
+            title: 'Power, 24 hours'
+            hours_to_show: 24
+            entities:
+              - entity: sensor.salon_tv_power
+                name: 'TV and consoles'
+              - entity: sensor.pc_power
+                name: 'PC and screens'
+          - type: statistics-graph
+            title: 'kWh per day'
+            days_to_show: 30
+            period: day
+            chart_type: bar
+            stat_types:
+              - change
+            entities:
+              - entity: sensor.salon_tv_total_energy
+                name: 'TV and consoles'
+              - entity: sensor.pc_total_energy
+                name: 'PC and screens'
+          - type: statistics-graph
+            title: 'kWh per month'
+            days_to_show: 365
+            period: month
+            chart_type: bar
+            stat_types:
+              - change
+            entities:
+              - entity: sensor.salon_tv_total_energy
+                name: 'TV and consoles'
+              - entity: sensor.pc_total_energy
+                name: 'PC and screens'
+
       # Dryer
       - type: grid
         cards:
@@ -198,6 +437,9 @@ views:
           - type: picture-entity
             entity: camera.mimi_camera
             name: 'Indoor camera'
+          - type: picture-entity
+            entity: camera.garage_garage_camera
+            name: Garage
 
   - title: Climate
     path: climate
@@ -743,6 +985,8 @@ views:
                 name: 'Letter box'
               - entity: sensor.aqara_mini_switch_battery
                 name: 'Dryer button'
+              - entity: sensor.bureau_2e_hue_dimmer_switch_1_battery
+                name: 'Hue dimmer switch'
           - type: history-graph
             title: 'Weather station, 30 days'
             hours_to_show: 720
@@ -775,6 +1019,8 @@ views:
                 name: 'Letter box'
               - entity: sensor.aqara_mini_switch_battery
                 name: 'Dryer button'
+              - entity: sensor.bureau_2e_hue_dimmer_switch_1_battery
+                name: 'Hue dimmer switch'
 
       # Doors and windows
       - type: grid
