@@ -83,6 +83,28 @@
       data:
         message: "Vigicrue alert: {{ trigger.to_state.state }} m"
         title: "Above 2.0m 🌊"
+- id: notify_flood_risk
+  alias: "Notify - Flood risk"
+  triggers:
+    trigger: numeric_state
+    entity_id: sensor.flood_chance_48h
+    above: 30
+  conditions:
+    # No repeat for 12 hours, as the chance can move around 30%
+    - condition: template
+      value_template: "{{ as_timestamp(now()) - as_timestamp(this.attributes.last_triggered, 0) > 12 * 3600 }}"
+  actions:
+    - action: !secret notify_mobile_me
+      data:
+        message: >-
+          {% set risk = trigger.to_state.attributes %}
+          {% if states('sensor.rest_vigicrue_hydro_observation') | float(0) > 2 %}
+          The river is above 2.0 m now.
+          {%- else %}
+          The river could pass 2.0 m {{ (risk.passing_time | as_datetime).strftime('%A around %H:%M') }}.
+          {%- endif %}
+          Likely peak: {{ '%.1f' | format(risk.peak_low) }} to {{ '%.1f' | format(risk.peak_high) }} m.
+        title: "Flood risk: {{ trigger.to_state.state }}% 🌊"
 - id: notify_suez_water
   alias: "Notify - Suez"
   triggers:

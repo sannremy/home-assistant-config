@@ -204,6 +204,8 @@ command_line:
       scan_interval: 3600
       json_attributes:
         - passing_time
+        - peak_low
+        - peak_high
         - confidence
         - forecasts
         - missing

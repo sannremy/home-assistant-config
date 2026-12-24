@@ -1277,6 +1277,8 @@ views:
                 name: 'Alert: letter box closed'
               - entity: automation.notify_vigicrue
                 name: 'Alert: river level'
+              - entity: automation.notify_flood_risk
+                name: 'Alert: flood risk'
               - entity: automation.notify_suez
                 name: 'Alert: water use'
               - entity: automation.notify_edf_tempo
